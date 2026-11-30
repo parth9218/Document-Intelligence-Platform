@@ -1,5 +1,3 @@
-import dotenv from 'dotenv';
-
 export const ALLOWED_ENVIRONMENTS = ['local', 'dev', 'stg', 'prod'] as const;
 export type AppEnvironment = (typeof ALLOWED_ENVIRONMENTS)[number];
 
@@ -10,10 +8,6 @@ if (!ALLOWED_ENVIRONMENTS.includes(rawNodeEnv as AppEnvironment)) {
   );
 }
 const nodeEnv: AppEnvironment = rawNodeEnv as AppEnvironment;
-
-if (nodeEnv === 'local') {
-  dotenv.config();
-}
 
 export const config = {
   port: parseInt(process.env.PORT || '3000', 10),
