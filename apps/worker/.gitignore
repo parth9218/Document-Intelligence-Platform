@@ -11,9 +11,9 @@ __pycache__/
 # Environment variables and secrets
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.dev.local
+.env.stg.local
+.env.prod.local
 
 # Testing cache
 .pytest_cache/

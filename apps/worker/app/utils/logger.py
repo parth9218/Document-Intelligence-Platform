@@ -1,8 +1,8 @@
 from app.config.settings import settings
 import logging
 import json
-import os
 import sys
+from typing import Optional
 
 class JsonFormatter(logging.Formatter):
     """Custom formatter to output logs in structured JSON format for production telemetry."""
@@ -31,7 +31,7 @@ logger = logging.getLogger("worker")
 _DEBUG_LOG: bool = settings.DEBUG_LOG
 
 
-def log_exception(message: str, extra: dict | None = None) -> None:
+def log_exception(message: str, extra: Optional[dict] = None) -> None:
     """Log an error message and — when DEBUG_LOG=true — attach the full stack trace.
 
     Call this inside every ``except`` block instead of ``logger.error``.
@@ -47,8 +47,7 @@ def log_exception(message: str, extra: dict | None = None) -> None:
 
 
 def setup_logging() -> None:
-
-    """Configure system-wide logging: JSON format in production, human-readable in development."""
+    """Configure system-wide logging: human-readable in local, structured JSON in cloud environments (dev, stg, prod)."""
     # Remove existing handlers to prevent duplicate logs
     root = logging.getLogger()
     if root.handlers:
@@ -57,15 +56,13 @@ def setup_logging() -> None:
             
     handler = logging.StreamHandler(sys.stdout)
     
-    # Check if we are running in production
-    env = os.getenv("PYTHON_ENV")
-    if env == "prod":
-        formatter = JsonFormatter()
-    else:
+    if settings.PYTHON_ENV == "local":
         formatter = logging.Formatter(
             fmt="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S"
         )
+    else:
+        formatter = JsonFormatter()
         
     handler.setFormatter(formatter)
     root.addHandler(handler)

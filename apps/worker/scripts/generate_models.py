@@ -1,20 +1,13 @@
 import os
 import subprocess
 import sys
-from dotenv import load_dotenv
 
 def main():
-    # Load settings from worker's local .env
     worker_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    dotenv_path = os.path.join(worker_dir, ".env")
-    if os.path.exists(dotenv_path):
-        load_dotenv(dotenv_path)
-    else:
-        load_dotenv()
 
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
-        print("Error: DATABASE_URL not set in environment or apps/worker/.env file.")
+        print("Error: DATABASE_URL not set in environment.")
         sys.exit(1)
 
     # Strip query parameters like schema=public if present for SQLAlchemy

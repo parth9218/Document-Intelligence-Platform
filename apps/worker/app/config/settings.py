@@ -1,17 +1,18 @@
 import os
-from dotenv import load_dotenv
 
-# Path to local apps/worker/.env file
-WORKER_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-dotenv_path = os.path.join(WORKER_DIR, ".env")
+ALLOWED_ENVIRONMENTS = ("local", "dev", "stg", "prod")
 
-# Load environment variables if they exist locally
-if os.path.exists(dotenv_path):
-    load_dotenv(dotenv_path)
-else:
-    load_dotenv()  # Fallback to current working directory .env
+_raw_python_env = os.getenv("PYTHON_ENV") or "local"
+if _raw_python_env not in ALLOWED_ENVIRONMENTS:
+    raise ValueError(
+        f"Invalid PYTHON_ENV: '{_raw_python_env}'. Accepted values are: {', '.join(ALLOWED_ENVIRONMENTS)}."
+    )
+
 
 class Settings:
+    # Runtime Environment (local, dev, stg, prod)
+    PYTHON_ENV: str = _raw_python_env
+
     # Postgres Configuration
     DATABASE_URL: str = os.getenv("DATABASE_URL")
     DB_IAM_AUTH_ENABLED: bool = os.getenv("DB_IAM_AUTH_ENABLED", "false").lower() == "true"
