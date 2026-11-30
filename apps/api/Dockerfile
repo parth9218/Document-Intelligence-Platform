@@ -11,7 +11,7 @@ COPY prisma ./prisma
 RUN npx prisma generate
 COPY tsconfig.json ./
 COPY src ./src
-RUN if [ "$ENVIRONMENT" = "prod" ]; then \
+RUN if [[ "$ENVIRONMENT" = "stg" || "$ENVIRONMENT" = "prod" ]]; then \
   echo "{}" > /app/swagger.json; \
   npm uninstall swagger-ui-express; \
   else \
@@ -34,7 +34,7 @@ COPY --chown=1001:1001 --from=builder /app/global-bundle.pem ./global-bundle.pem
 COPY --chown=1001:1001 --from=builder /app/swagger.json ./swagger.json
 
 ENV PORT=3000
-ENV NODE_ENV=production
+ENV NODE_ENV=dev
 ENV DEBUG_LOG=false
 
 EXPOSE ${PORT}

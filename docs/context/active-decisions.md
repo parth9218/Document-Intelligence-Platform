@@ -48,8 +48,8 @@ Error states: `failed`, `cancelled`, `expired`. See `docs/context/ingestion-flow
 
 ## CORS Configuration Strategy
 * **Environment-driven origin validation**:
-  - In **development/test** (`NODE_ENV=development` or `NODE_ENV=test`), dynamically allow any request origin by mirroring the incoming request `Origin` header in the `Access-Control-Allow-Origin` response header.
-  - In **production** (`NODE_ENV=production`), restrict requests to the single origin specified by the `CORS_ALLOWED_ORIGIN` environment variable.
+  - In **local** (`NODE_ENV=local`), dynamically allow any request origin by mirroring the incoming request `Origin` header in the `Access-Control-Allow-Origin` response header.
+  - In **non-local environments** (`NODE_ENV=dev`, `NODE_ENV=stg`, or `NODE_ENV=prod`), restrict requests to the single origin specified by the `CORS_ALLOWED_ORIGIN` environment variable.
 * **Credentials Support**: Enforce `Access-Control-Allow-Credentials: true` across all environments to allow HTTP cookie-based session tracking. Wildcard `Access-Control-Allow-Origin: *` must not be used as it conflicts with credentialed requests.
 * **HTTP Method Scope**: Allow all required API methods: `GET`, `POST`, `PUT`, `DELETE`, and `OPTIONS` (for preflight checks).
 * **Preflight Caching**: Configure `Access-Control-Max-Age: 86400` (24 hours) for preflight caching to reduce network overhead.

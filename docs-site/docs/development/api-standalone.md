@@ -27,7 +27,7 @@ Configure the service environment variables by copying `.env.example` to `.env` 
 | Configuration Key | Local Default | Production Invariant | Purpose |
 | :--- | :--- | :--- | :--- |
 | `PORT` | `3000` | Set via container env | Port for the Express HTTP server |
-| `NODE_ENV` | `local` | `production` | Runtime mode controlling error verbosity |
+| `NODE_ENV` | `local` | `prod` | Runtime mode controlling error verbosity |
 | `DATABASE_URL` | `postgresql://...` | Dynamic via IAM | Relational and vector database connection string |
 | `DB_IAM_AUTH_ENABLED` | `false` | `true` | Toggles RDS IAM token auth vs static passwords |
 | `SESSION_SECRET` | Dev secret string | AWS Secrets Manager | Cryptographic key for HMAC cookie signatures |

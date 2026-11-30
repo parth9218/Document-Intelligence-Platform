@@ -7,7 +7,7 @@ import dotenv from 'dotenv';
 import { config } from './config';
 import { getRdsIamAuthToken } from './utils/rds-auth';
 
-if (process.env.NODE_ENV === 'local') {
+if (config.nodeEnv === 'local') {
   dotenv.config();
 }
 

@@ -38,7 +38,7 @@ These variables configure the Node.js/TypeScript REST API gateway, authenticatio
 | Variable Name | Type | Local Default | Production Target | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `PORT` | Integer | `3000` | Injected via Helm | HTTP listener port for Express |
-| `NODE_ENV` | String | `local` | `production` | Node environment runtime mode (`production`, `development`, `local`, `test`) |
+| `NODE_ENV` | String | `local` | `prod` | Node environment runtime mode (`local`, `dev`, `stg`, `prod`) |
 | `DATABASE_URL` | URI | `postgresql://...` | IAM DB Token URL | Full PostgreSQL connection URI with pgvector schema |
 | `DB_IAM_AUTH_ENABLED` | Boolean | `false` | `true` | When `true`, generates ephemeral 15-minute RDS IAM authentication tokens |
 | `DB_HOST` | String | `localhost` | RDS Endpoint | Hostname for the PostgreSQL database instance |

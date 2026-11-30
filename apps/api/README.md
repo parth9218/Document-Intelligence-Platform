@@ -197,7 +197,7 @@ classDiagram
 | Variable              | Default (Local)                                          | Purpose                                                         |
 | :-------------------- | :------------------------------------------------------- | :-------------------------------------------------------------- |
 | `PORT`                | `3000`                                                   | HTTP port for the Express application                           |
-| `NODE_ENV`            | `local`                                                  | Environment mode (`local`, `development`, `production`, `test`) |
+| `NODE_ENV`            | `local`                                                  | Environment mode (`local`, `dev`, `stg`, `prod`)                |
 | `DATABASE_URL`        | `postgresql://postgres:postgres@localhost:5432/docintel` | PostgreSQL connection string                                    |
 | `DB_IAM_AUTH_ENABLED` | `false`                                                  | Enable IAM database connection token generation for RDS         |
 | `SESSION_SECRET`      | _(random dev key)_                                       | Secret key used for signing HMAC-SHA256 session tokens          |

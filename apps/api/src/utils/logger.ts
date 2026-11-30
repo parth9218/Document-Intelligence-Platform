@@ -14,7 +14,7 @@ const jsonFormat = winston.format.combine(
 );
 
 /**
- * Development: human-readable colorized output.
+ * Local: human-readable colorized output.
  * Example: 2026-08-23T14:00:00Z [INFO ] API Server is running on port 3000
  */
 const devFormat = winston.format.combine(
@@ -30,7 +30,7 @@ const devFormat = winston.format.combine(
 
 const winstonLogger = winston.createLogger({
   level: config.debugLog ? 'debug' : 'info',
-  format: config.nodeEnv === 'prod' ? jsonFormat : devFormat,
+  format: config.nodeEnv === 'local' ? devFormat : jsonFormat,
   transports: [
     new winston.transports.Console(),
   ],

@@ -7,8 +7,8 @@ import { prisma } from '../db';
  * Verifies that the Express API applies the correct Cross-Origin Resource
  * Sharing policy in every environment:
  *
- *  - Development/test: any requesting Origin is reflected back (dynamic mirror).
- *  - Production: only the CORS_ALLOWED_ORIGIN is accepted; all others are blocked.
+ *  - Local (NODE_ENV=local): any requesting Origin is reflected back (dynamic mirror).
+ *  - Non-local (dev, stg, prod): only the CORS_ALLOWED_ORIGIN is accepted; all others are blocked.
  *  - Wildcard '*' is never returned when credentials are enabled.
  *  - Preflight OPTIONS requests are served with the correct headers and Max-Age.
  *  - Access-Control-Allow-Credentials is always 'true'.
@@ -30,12 +30,12 @@ describe('CORS Middleware Tests (ADR-018)', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Development / Test environment
+  // Local environment
   // ---------------------------------------------------------------------------
 
-  describe('Development mode (NODE_ENV=development)', () => {
+  describe('Local mode (NODE_ENV=local)', () => {
     beforeEach(() => {
-      process.env.NODE_ENV = 'development';
+      process.env.NODE_ENV = 'local';
       delete process.env.CORS_ALLOWED_ORIGIN;
     });
 

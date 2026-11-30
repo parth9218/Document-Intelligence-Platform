@@ -1,12 +1,23 @@
 import dotenv from 'dotenv';
 
-if (process.env.NODE_ENV === 'local') {
+export const ALLOWED_ENVIRONMENTS = ['local', 'dev', 'stg', 'prod'] as const;
+export type AppEnvironment = (typeof ALLOWED_ENVIRONMENTS)[number];
+
+const rawNodeEnv = process.env.NODE_ENV || 'local';
+if (!ALLOWED_ENVIRONMENTS.includes(rawNodeEnv as AppEnvironment)) {
+  throw new Error(
+    `Invalid NODE_ENV: '${rawNodeEnv}'. Accepted values are: ${ALLOWED_ENVIRONMENTS.join(', ')}.`
+  );
+}
+const nodeEnv: AppEnvironment = rawNodeEnv as AppEnvironment;
+
+if (nodeEnv === 'local') {
   dotenv.config();
 }
 
 export const config = {
   port: parseInt(process.env.PORT || '3000', 10),
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   sessionSecret: process.env.SESSION_SECRET || 'dev-session-secret-key-change-in-production-12345',
   
   aws: {
@@ -14,7 +25,7 @@ export const config = {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID || 'mock',
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || 'mock',
     s3Bucket: process.env.S3_BUCKET || 'documents-bucket',
-    endpointUrl: process.env.AWS_ENDPOINT_URL || (process.env.NODE_ENV !== 'local' ? undefined : 'http://localhost:4566'),
+    endpointUrl: process.env.AWS_ENDPOINT_URL || (nodeEnv !== 'local' ? undefined : 'http://localhost:4566'),
   },
   db: {
     // databaseUrl is required only when iamAuthEnabled is false.
@@ -59,8 +70,8 @@ export const config = {
   },
 
   cors: {
-    // Production: the exact frontend origin allowed to make credentialed requests.
-    // In development/test the request Origin is reflected dynamically — this value is ignored.
+    // Non-local (dev, stg, prod): the exact frontend origin allowed to make credentialed requests.
+    // In local mode, the request Origin is reflected dynamically — this value is ignored.
     allowedOrigin: process.env.CORS_ALLOWED_ORIGIN || '',
   },
   similarity: {

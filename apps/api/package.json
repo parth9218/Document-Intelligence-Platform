@@ -14,7 +14,7 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "api:docs:generate": "ts-node src/scripts/generate-openapi.ts",
-    "test": "jest",
+    "test": "NODE_ENV=local jest",
     "test:trigger": "ts-node src/tests/test-trigger.ts"
   },
   "dependencies": {

@@ -8,16 +8,16 @@ const PORT = config.port;
 // Simple configuration validation
 if (config.nodeEnv !== 'local') {
   if (!config.db.databaseUrl && !config.db.iamAuthEnabled) {
-    throw new Error('Production environment must define DATABASE_URL or DB_IAM_AUTH_ENABLED to true');
+    throw new Error('Non-local environment (dev, stg, prod) must define DATABASE_URL or DB_IAM_AUTH_ENABLED to true');
   }
 }
 
-if (config.nodeEnv === 'prod') {
+if (config.nodeEnv === 'stg' || config.nodeEnv === 'prod') {
   if (config.sessionSecret === 'dev-session-secret-key-change-in-production-12345') {
-    logger.warn('[Warning] Running in production with default SESSION_SECRET');
+    logger.warn(`[Warning] Running in ${config.nodeEnv} with default SESSION_SECRET`);
   }
   if (!config.cors.allowedOrigin) {
-    logger.warn('[Warning] Running in production without CORS_ALLOWED_ORIGIN — all cross-origin requests will be blocked');
+    logger.warn(`[Warning] Running in ${config.nodeEnv} without CORS_ALLOWED_ORIGIN — all cross-origin requests will be blocked`);
   }
 }
 

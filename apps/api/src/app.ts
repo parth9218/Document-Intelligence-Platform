@@ -35,12 +35,12 @@ const corsOptions: CorsOptions = {
     }
 
     if (config.nodeEnv === 'local') {
-      // Local / test: dynamically reflect the request Origin so all local
+      // Local: dynamically reflect the request Origin so all local
       // ports work without manual configuration. Wildcard '*' cannot be used
       // when credentials are enabled.
       callback(null, origin);
     } else {
-      // Production: strict whitelist — only the configured frontend origin is allowed.
+      // Non-local (dev, stg, prod): strict whitelist — only the configured frontend origin is allowed.
       if (origin === config.cors.allowedOrigin) {
         callback(null, origin);
       } else {

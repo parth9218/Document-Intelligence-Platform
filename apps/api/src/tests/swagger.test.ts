@@ -13,8 +13,8 @@ describe('Swagger Documentation Endpoint Tests', () => {
     await prisma.$disconnect();
   });
 
-  it('should serve Swagger UI at /api-docs in non-production environments', async () => {
-    process.env.NODE_ENV = 'test';
+  it.each(['local', 'dev'])('should serve Swagger UI at /api-docs in %s environment', async (env) => {
+    process.env.NODE_ENV = env;
     
     // Import app dynamically after setting the environment
     const app = require('../app').default;
@@ -29,8 +29,8 @@ describe('Swagger Documentation Endpoint Tests', () => {
     expect(responseHtml.text).toContain('swagger');
   });
 
-  it('should return 404 Not Found at /api-docs in production environment', async () => {
-    process.env.NODE_ENV = 'prod';
+  it.each(['stg', 'prod'])('should return 404 Not Found at /api-docs in %s environment', async (env) => {
+    process.env.NODE_ENV = env;
     
     // Import app dynamically
     const app = require('../app').default;
