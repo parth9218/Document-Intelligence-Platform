@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { prisma } from '../db';
 
 describe('Swagger Documentation Endpoint Tests', () => {
   const originalEnv = process.env.NODE_ENV;
@@ -10,7 +9,6 @@ describe('Swagger Documentation Endpoint Tests', () => {
 
   afterAll(async () => {
     process.env.NODE_ENV = originalEnv;
-    await prisma.$disconnect();
   });
 
   it.each(['local', 'dev'])('should serve Swagger UI at /api-docs in %s environment', async (env) => {

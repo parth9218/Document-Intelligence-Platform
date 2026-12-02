@@ -1,5 +1,4 @@
 import request from 'supertest';
-import { prisma } from '../db';
 
 /**
  * CORS Configuration Integration Tests (Task 108 / ADR-018)
@@ -26,7 +25,6 @@ describe('CORS Middleware Tests (ADR-018)', () => {
   afterAll(async () => {
     process.env.NODE_ENV = originalEnv;
     process.env.CORS_ALLOWED_ORIGIN = originalAllowedOrigin;
-    await prisma.$disconnect();
   });
 
   // ---------------------------------------------------------------------------
