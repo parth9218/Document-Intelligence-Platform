@@ -157,11 +157,11 @@ npx prisma db push --skip-generate >> "${PRISMA_LOG}" 2>&1
 # 4. Prepare Worker Virtual Environment
 echo -e "\n${CYAN}[3/5] Checking Python worker virtual environment (apps/worker)...${NC}"
 cd "${ROOT_DIR}/apps/worker"
-if [ ! -d "venv" ]; then
-  echo -e "${YELLOW}Creating Python virtual environment at apps/worker/venv...${NC}"
-  python3 -m venv venv
-  ./venv/bin/pip install --upgrade pip >> "${WORKER_LOG}" 2>&1
-  ./venv/bin/pip install -r requirements.txt >> "${WORKER_LOG}" 2>&1
+if [ ! -d ".venv" ]; then
+  echo -e "${YELLOW}Creating Python virtual environment at apps/worker/.venv...${NC}"
+  python -m venv .venv
+  ./.venv/bin/pip install --upgrade pip >> "${WORKER_LOG}" 2>&1
+  ./.venv/bin/pip install -r requirements-local.txt >> "${WORKER_LOG}" 2>&1
 fi
 
 # 5. Launch Application Services with dedicated log outputs
@@ -190,14 +190,14 @@ done
 echo -e "${GREEN}  ➜ Starting Python Ingestion Worker...${NC}"
 echo -e "${CYAN}     Log file: ${WORKER_LOG}${NC}"
 cd "${ROOT_DIR}/apps/worker"
-./venv/bin/python main.py >> "${WORKER_LOG}" 2>&1 &
+./.venv/bin/python main.py >> "${WORKER_LOG}" 2>&1 &
 PIDS+=($!)
 
 # Launch React Next.js Frontend (Port 3001)
 echo -e "${GREEN}  ➜ Starting Frontend SPA (http://localhost:3001)...${NC}"
 echo -e "${CYAN}     Log file: ${FRONTEND_LOG}${NC}"
 cd "${ROOT_DIR}/apps/frontend"
-PORT=3001 npm run dev:local >> "${FRONTEND_LOG}" 2>&1 &
+PORT=3001 npm run dev >> "${FRONTEND_LOG}" 2>&1 &
 PIDS+=($!)
 
 echo -e "\n${CYAN}[5/5] All applications launched successfully!${NC}"
