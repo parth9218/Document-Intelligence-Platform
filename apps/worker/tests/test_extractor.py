@@ -44,9 +44,9 @@ class TestExtractorService(unittest.TestCase):
                 self.service.validate_document("/tmp/invalid.txt", "text/plain")
             self.assertEqual(context.exception.error_code, "invalid_file_type")
 
-    @patch('app.services.extractor.fitz')
-    def test_extract_text_pdf_success(self, mock_fitz):
-        # Mock fitz document and pages
+    @patch('app.services.extractor.pymupdf')
+    def test_extract_text_pdf_success(self, mock_pymupdf):
+        # Mock pymupdf document and pages
         mock_doc = MagicMock()
         mock_page1 = MagicMock()
         mock_page1.get_text.return_value = "Page 1 content  "
@@ -54,7 +54,7 @@ class TestExtractorService(unittest.TestCase):
         mock_page2.get_text.return_value = "\n  Page 2 content"
         
         mock_doc.__iter__.return_value = [mock_page1, mock_page2]
-        mock_fitz.open.return_value = mock_doc
+        mock_pymupdf.open.return_value = mock_doc
         
         pages = self.service.extract_text("/tmp/doc.pdf", "application/pdf")
         
@@ -63,9 +63,9 @@ class TestExtractorService(unittest.TestCase):
         self.assertEqual(pages[1], (2, "Page 2 content"))
         mock_doc.close.assert_called_once()
 
-    @patch('app.services.extractor.fitz')
-    def test_extract_text_pdf_failed(self, mock_fitz):
-        mock_fitz.open.side_effect = Exception("Corrupt PDF file")
+    @patch('app.services.extractor.pymupdf')
+    def test_extract_text_pdf_failed(self, mock_pymupdf):
+        mock_pymupdf.open.side_effect = Exception("Corrupt PDF file")
         
         with self.assertRaises(PermanentFailure) as context:
             self.service.extract_text("/tmp/corrupt.pdf", "application/pdf")

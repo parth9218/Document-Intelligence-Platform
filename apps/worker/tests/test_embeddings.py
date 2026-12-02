@@ -1,8 +1,12 @@
+import importlib
+import os
 import unittest
 from unittest.mock import patch, MagicMock
 from botocore.exceptions import ClientError
 import json
 
+import app.config.settings as settings_module
+import app.services.embeddings as embeddings_module
 from app.services.embeddings import (
     get_embedding_provider, 
     BedrockEmbeddingProvider, 
@@ -38,8 +42,11 @@ class TestBedrockClient(unittest.TestCase):
 
 class TestEmbeddingsService(unittest.TestCase):
     def setUp(self):
-        # Reset provider setting before each test
+        self._orig_provider = settings.EMBEDDING_PROVIDER
         settings.EMBEDDING_PROVIDER = "bedrock"
+
+    def tearDown(self):
+        settings.EMBEDDING_PROVIDER = self._orig_provider
 
     def test_embed_bedrock_success(self):
         # Setup mock bedrock client response
@@ -109,12 +116,13 @@ class TestEmbeddingsService(unittest.TestCase):
         mock_bedrock_client_class.assert_called_once()
 
     def test_embed_local_success(self):
-        provider = LocalEmbeddingProvider()
+        mock_model = MagicMock()
+        mock_model.encode.return_value = [0.25] * 1024
 
-        # Generate a small test embedding
+        provider = LocalEmbeddingProvider(local_model=mock_model)
         embedding = provider.embed_chunk("hello world local testing")
-        
-        # Verify 1024 dimensional vector from E5 model
+
+        mock_model.encode.assert_called_once_with("passage: hello world local testing")
         self.assertEqual(len(embedding), 1024)
         for val in embedding:
             self.assertIsInstance(val, float)
@@ -129,6 +137,27 @@ class TestEmbeddingsService(unittest.TestCase):
         settings.EMBEDDING_PROVIDER = "local"
         provider = get_embedding_provider()
         self.assertIsInstance(provider, LocalEmbeddingProvider)
+
+    def test_factory_respects_python_env_defaults(self):
+        try:
+            env_local = {k: v for k, v in os.environ.items() if k not in ("EMBEDDING_PROVIDER", "EMBEDDING_MODEL")}
+            env_local["PYTHON_ENV"] = "local"
+            with patch.dict(os.environ, env_local, clear=True):
+                with patch("dotenv.load_dotenv"):
+                    reloaded = importlib.reload(settings_module)
+                    with patch.object(embeddings_module, "settings", reloaded.settings):
+                        self.assertIsInstance(get_embedding_provider(), LocalEmbeddingProvider)
+
+            for cloud_env in ("dev", "stg", "prod"):
+                with self.subTest(env=cloud_env):
+                    env_cloud = {k: v for k, v in os.environ.items() if k not in ("EMBEDDING_PROVIDER", "EMBEDDING_MODEL")}
+                    env_cloud["PYTHON_ENV"] = cloud_env
+                    with patch.dict(os.environ, env_cloud, clear=True):
+                        reloaded = importlib.reload(settings_module)
+                        with patch.object(embeddings_module, "settings", reloaded.settings):
+                            self.assertIsInstance(get_embedding_provider(), BedrockEmbeddingProvider)
+        finally:
+            importlib.reload(settings_module)
 
 
 if __name__ == "__main__":

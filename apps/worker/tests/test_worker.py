@@ -178,9 +178,10 @@ class TestJobHandler(unittest.TestCase):
         self.s3_key = "sessions/sess-123/documents/doc-456/original"
 
     @patch('app.handlers.job_handler.get_db')
+    @patch('app.services.document_service.get_embedding_provider')
     @patch('app.services.document_service.ExtractorService')
     @patch('app.services.document_service.get_storage_provider')
-    def test_process_job_success(self, mock_get_storage, mock_extractor_class, mock_get_db):
+    def test_process_job_success(self, mock_get_storage, mock_extractor_class, mock_get_embedding_provider, mock_get_db):
         mock_storage = MagicMock()
         mock_storage.download_file.return_value = "/tmp/mock-path"
         mock_get_storage.return_value = mock_storage
@@ -188,6 +189,10 @@ class TestJobHandler(unittest.TestCase):
         mock_extractor = MagicMock()
         mock_extractor.extract_text.return_value = [(1, "page 1 text")]
         mock_extractor_class.return_value = mock_extractor
+
+        mock_embedder = MagicMock()
+        mock_embedder.embed_chunk.return_value = [0.1] * 1024
+        mock_get_embedding_provider.return_value = mock_embedder
 
         mock_db = MagicMock()
         mock_get_db.return_value.__enter__.return_value = mock_db

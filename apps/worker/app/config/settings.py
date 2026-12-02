@@ -16,7 +16,7 @@ if _raw_python_env == "local":
     if os.path.exists(_dotenv_path):
         load_dotenv(_dotenv_path)
     else:
-        raise FileNotFoundError(f"No .env file found at {_dotenv_path}")
+        load_dotenv()  # No-op if no .env exists (e.g., CI/CD)
 
 
 class Settings:
@@ -57,9 +57,13 @@ class Settings:
     AWS_ACCESS_KEY_ID: str = os.getenv("AWS_ACCESS_KEY_ID")
     AWS_SECRET_ACCESS_KEY: str = os.getenv("AWS_SECRET_ACCESS_KEY")
 
-    # Embedding Provider Configuration (local or bedrock)
-    EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER", "local")
-    EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "intfloat/e5-large-v2")
+    # Embedding Provider Configuration ('local' for PYTHON_ENV=local, 'bedrock' for dev/stg/prod)
+    _default_embedding_provider = "local" if _raw_python_env == "local" else "bedrock"
+    EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER") or _default_embedding_provider
+    _default_embedding_model = (
+        "intfloat/e5-large-v2" if EMBEDDING_PROVIDER == "local" else "amazon.titan-embed-text-v2:0"
+    )
+    EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL") or _default_embedding_model
     EMBEDDING_DIMENSIONS: int = int(os.getenv("EMBEDDING_DIMENSIONS", "1024"))
     EMBEDDING_API_KEY: str = os.getenv("EMBEDDING_API_KEY", "")
 
