@@ -3,7 +3,6 @@
 <p align="center">
   <strong>High-concurrency Node.js & TypeScript API gateway handling session lifecycle, direct S3 upload negotiation, real-time ingestion SSE streaming, and grounded RAG query execution.</strong>
 </p>
-
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-24-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 24" />
   <img src="https://img.shields.io/badge/TypeScript-5.4-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.4" />
@@ -84,7 +83,7 @@ flowchart TD
     subgraph Service_Layer ["3. Service Layer"]
         DocCtrl --> DocService["DocumentService"]
         DocService --> S3Service["S3Service (Presigned POST)"]
-        
+
         QueryCtrl --> SearchService["SearchService"]
         QueryCtrl --> PromptUtils["Prompt Builder & CitationValidator"]
         QueryCtrl --> LLMService["LlmService (ILlmProvider)"]
@@ -95,11 +94,11 @@ flowchart TD
     subgraph Data_Layer ["4. Data & External AI Providers"]
         DocService -->|Metadata & Transactions| Prisma["Prisma Client"]
         DocService -->|LISTEN progress_sessionId| PGPool["Raw pg Pool Client"]
-        
+
         SearchService -->|embedQuery| EmbedService["EmbeddingService (IEmbeddingProvider)"]
         EmbedService -->|1024-dim Vector| Titan["Titan Embeddings V2 / Local E5"]
         SearchService -->|prisma.$queryRaw <=>| PGVector["PostgreSQL (pgvector)"]
-        
+
         LLMService -->|streamCompletion| Claude["Bedrock Claude 3.5 / Ollama"]
         S3Service -->|Generate Policy| S3["Amazon S3 Bucket"]
     end
@@ -194,19 +193,19 @@ classDiagram
 
 ### Key Environment Variables
 
-| Variable              | Default (Local)                                          | Purpose                                                         |
-| :-------------------- | :------------------------------------------------------- | :-------------------------------------------------------------- |
-| `PORT`                | `3000`                                                   | HTTP port for the Express application                           |
-| `NODE_ENV`            | `local`                                                  | Environment mode (`local`, `dev`, `stg`, `prod`)                |
-| `DATABASE_URL`        | `postgresql://postgres:postgres@localhost:5432/docintel` | PostgreSQL connection string                                    |
-| `DB_IAM_AUTH_ENABLED` | `false`                                                  | Enable IAM database connection token generation for RDS         |
-| `SESSION_SECRET`      | _(random dev key)_                                       | Secret key used for signing HMAC-SHA256 session tokens          |
-| `S3_BUCKET`           | `documents-bucket`                                       | Target S3 bucket name for document storage                      |
-| `LOCALSTACK_URL`      | `http://localhost:4566`                                  | S3 mock endpoint for local development                          |
-| `CORS_ALLOWED_ORIGIN` | `http://localhost:3001`                                  | Production CORS allowed origin (dynamically reflected locally)  |
-| `EMBEDDING_PROVIDER`  | `local`                                                  | Embedding provider (`local` or `bedrock`)                       |
-| `LLM_PROVIDER`        | `local`                                                  | LLM text generation provider (`local` or `bedrock`)             |
-| `LLM_ENDPOINT`        | `http://localhost:11434`                                 | Ollama API endpoint for local LLM inference                     |
+| Variable              | Default (Local)                                          | Purpose                                                        |
+| :-------------------- | :------------------------------------------------------- | :------------------------------------------------------------- |
+| `PORT`                | `3000`                                                   | HTTP port for the Express application                          |
+| `NODE_ENV`            | `local`                                                  | Environment mode (`local`, `dev`, `stg`, `prod`)               |
+| `DATABASE_URL`        | `postgresql://postgres:postgres@localhost:5432/docintel` | PostgreSQL connection string                                   |
+| `DB_IAM_AUTH_ENABLED` | `false`                                                  | Enable IAM database connection token generation for RDS        |
+| `SESSION_SECRET`      | _(random dev key)_                                       | Secret key used for signing HMAC-SHA256 session tokens         |
+| `S3_BUCKET`           | `documents-bucket`                                       | Target S3 bucket name for document storage                     |
+| `LOCALSTACK_URL`      | `http://localhost:4566`                                  | S3 mock endpoint for local development                         |
+| `CORS_ALLOWED_ORIGIN` | `http://localhost:3001`                                  | Production CORS allowed origin (dynamically reflected locally) |
+| `EMBEDDING_PROVIDER`  | `local`                                                  | Embedding provider (`local` or `bedrock`)                      |
+| `LLM_PROVIDER`        | `local`                                                  | LLM text generation provider (`local` or `bedrock`)            |
+| `LLM_ENDPOINT`        | `http://localhost:11434`                                 | Ollama API endpoint for local LLM inference                    |
 
 ---
 
