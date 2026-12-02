@@ -64,23 +64,59 @@ export function buildPrompt(
 
 export class CitationValidator {
   private readonly CITATION_REGEX = /\[(\d+)\]/g;
+  private readonly PARTIAL_BRACKET_REGEX = /\[\d*$/;
   private readonly numChunks: number;
   private readonly chunks: SearchResultChunk[];
   private emittedIndices = new Set<number>();
+  private pendingBuffer = '';
 
   constructor(chunks: SearchResultChunk[]) {
     this.chunks = chunks;
     this.numChunks = chunks.length;
   }
 
+  /**
+   * Processes a streamed token while buffering any trailing partial `[n`
+   * bracket sequence so citations split across token boundaries are validated.
+   */
   extractAndValidate(token: string): { cleanToken: string; newCitations: CitationMeta[] } {
+    const combined = this.pendingBuffer + token;
+    this.pendingBuffer = '';
+
+    const partialMatch = this.PARTIAL_BRACKET_REGEX.exec(combined);
+    let processable = combined;
+    if (partialMatch) {
+      this.pendingBuffer = partialMatch[0];
+      processable = combined.slice(0, partialMatch.index);
+    }
+
+    return this.processText(processable);
+  }
+
+  /**
+   * Flushes any buffered trailing text at the end of the LLM stream.
+   */
+  flush(): { cleanToken: string; newCitations: CitationMeta[] } {
+    if (!this.pendingBuffer) {
+      return { cleanToken: '', newCitations: [] };
+    }
+    const remaining = this.pendingBuffer;
+    this.pendingBuffer = '';
+    return this.processText(remaining);
+  }
+
+  private processText(text: string): { cleanToken: string; newCitations: CitationMeta[] } {
+    if (!text) {
+      return { cleanToken: '', newCitations: [] };
+    }
+
     const newCitations: CitationMeta[] = [];
     const invalidIndices: number[] = [];
 
     this.CITATION_REGEX.lastIndex = 0;
     let match: RegExpExecArray | null;
 
-    while ((match = this.CITATION_REGEX.exec(token)) !== null) {
+    while ((match = this.CITATION_REGEX.exec(text)) !== null) {
       const idx = parseInt(match[1], 10);
       if (idx >= 1 && idx <= this.numChunks) {
         if (!this.emittedIndices.has(idx)) {
@@ -98,7 +134,7 @@ export class CitationValidator {
     }
 
     // Strip invalid citation tokens from the text before forwarding to the client
-    let cleanToken = token;
+    let cleanToken = text;
     for (const idx of invalidIndices) {
       cleanToken = cleanToken.replace(new RegExp(`\\[${idx}\\]`, 'g'), '');
     }

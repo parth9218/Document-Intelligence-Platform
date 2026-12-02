@@ -14,6 +14,10 @@ if (nodeEnv === "local") {
   dotenv.config();
 }
 
+const defaultAiProvider = nodeEnv === 'local' ? 'local' : 'bedrock';
+const embeddingProvider = process.env.EMBEDDING_PROVIDER || defaultAiProvider;
+const llmProvider = process.env.LLM_PROVIDER || defaultAiProvider;
+
 export const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   nodeEnv,
@@ -79,14 +83,14 @@ export const config = {
   },
   embeddings: {
     // Provider selection: 'bedrock' (AWS Bedrock Titan V2) or 'local' (Local model via @xenova/transformers)
-    provider: process.env.EMBEDDING_PROVIDER || 'bedrock',
+    provider: embeddingProvider,
     // Single EMBEDDING_MODEL variable used by the active provider
-    model: process.env.EMBEDDING_MODEL || (process.env.EMBEDDING_PROVIDER === 'local' ? 'Xenova/e5-large-v2' : 'amazon.titan-embed-text-v2:0'),
+    model: process.env.EMBEDDING_MODEL || (embeddingProvider === 'local' ? 'Xenova/e5-large-v2' : 'amazon.titan-embed-text-v2:0'),
   },
   llm: {
     // Provider selection: 'bedrock' (AWS Bedrock Claude) or 'local' (Ollama via Docker)
-    provider: process.env.LLM_PROVIDER || 'bedrock',
-    model: process.env.LLM_MODEL || (process.env.LLM_PROVIDER === "local" ? "llama3.2" : "anthropic.claude-3-5-sonnet-20241022-v1:0"),
+    provider: llmProvider,
+    model: process.env.LLM_MODEL || (llmProvider === 'local' ? 'llama3.2' : 'anthropic.claude-3-5-sonnet-20241022-v1:0'),
     endpoint: process.env.LLM_ENDPOINT || 'http://localhost:11434',
     topP: process.env.LLM_TOP_P || 0.9,
     topK: process.env.LLM_TOP_K || 20,

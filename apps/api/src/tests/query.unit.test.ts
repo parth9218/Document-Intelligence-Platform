@@ -27,7 +27,7 @@ process.env.LLM_PROVIDER = 'local';
 import app from '../app';
 import { sign } from '../middlewares/session';
 import { getEmbeddingProvider } from '../services/embedding.service';
-import { getLlmProvider, CitationValidator, buildPrompt } from '../services/llm.service';
+import { getLlmProvider, LocalLlmProvider, CitationValidator, buildPrompt } from '../services/llm.service';
 import type { SearchResultChunk } from '../services/search.service';
 
 const SESSION_SECRET = process.env.SESSION_SECRET || 'dev-session-secret-key-change-in-production-12345';
@@ -132,12 +132,21 @@ describe('Query Engine, Embeddings & Citation Validation Unit Tests', () => {
         },
       ]);
 
+      const streamSpy = jest
+        .spyOn(LocalLlmProvider.prototype, 'streamCompletion')
+        .mockImplementation(async function* () {
+          yield { token: 'Based on the specifications [', done: false };
+          yield { token: '1], the system is decoupled.', done: false };
+          yield { done: true };
+        });
+
       const res = await request(app)
         .post('/api/query/search')
         .set('Cookie', [authCookie])
         .set('Accept', 'text/event-stream')
         .send({ query: 'Architecture specifications', stream: true });
 
+      expect(streamSpy).toHaveBeenCalledTimes(1);
       expect(res.status).toBe(200);
       expect(res.headers['content-type']).toContain('text/event-stream');
       expect(res.text).toContain('event: context');
@@ -257,6 +266,42 @@ describe('Query Engine, Embeddings & Citation Validation Unit Tests', () => {
         const validator = new CitationValidator(mockChunks);
         const { cleanToken } = validator.extractAndValidate('Text with [1] reference.');
         expect(cleanToken).toBe('Text with [1] reference.');
+      });
+
+      it('should buffer and validate citations split across multiple streamed tokens', () => {
+        const validator = new CitationValidator(mockChunks);
+        const part1 = validator.extractAndValidate('See [');
+        expect(part1.cleanToken).toBe('See ');
+        expect(part1.newCitations).toHaveLength(0);
+
+        const part2 = validator.extractAndValidate('1');
+        expect(part2.cleanToken).toBe('');
+        expect(part2.newCitations).toHaveLength(0);
+
+        const part3 = validator.extractAndValidate('] for details.');
+        expect(part3.cleanToken).toBe('[1] for details.');
+        expect(part3.newCitations).toHaveLength(1);
+        expect(part3.newCitations[0]).toMatchObject({ index: 1, filename: 'report.pdf', pageNumber: 2 });
+      });
+
+      it('should buffer and strip hallucinated citations split across multiple streamed tokens', () => {
+        const validator = new CitationValidator(mockChunks);
+        const part1 = validator.extractAndValidate('Claim [');
+        expect(part1.cleanToken).toBe('Claim ');
+
+        const part2 = validator.extractAndValidate('99] is false.');
+        expect(part2.cleanToken).toBe(' is false.');
+        expect(part2.newCitations).toHaveLength(0);
+      });
+
+      it('should flush trailing unclosed bracket at end of stream', () => {
+        const validator = new CitationValidator(mockChunks);
+        const part1 = validator.extractAndValidate('Array syntax [');
+        expect(part1.cleanToken).toBe('Array syntax ');
+
+        const flushed = validator.flush();
+        expect(flushed.cleanToken).toBe('[');
+        expect(flushed.newCitations).toHaveLength(0);
       });
     });
   });

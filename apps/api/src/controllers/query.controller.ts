@@ -73,6 +73,16 @@ class QueryController {
               }
             }
           }
+
+          if (!abortController.signal.aborted) {
+            const { cleanToken, newCitations } = validator.flush();
+            if (cleanToken.trim()) {
+              res.write(`event: token\ndata: ${JSON.stringify({ token: cleanToken })}\n\n`);
+            }
+            for (const citation of newCitations) {
+              res.write(`event: citation\ndata: ${JSON.stringify(citation)}\n\n`);
+            }
+          }
         } catch (err: any) {
           if (!abortController.signal.aborted) {
             logger.error(`[QueryController] LLM stream error: ${err.message}`);
