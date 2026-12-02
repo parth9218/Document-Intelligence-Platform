@@ -1,4 +1,7 @@
+import type { AppEnvironment } from '@/config/env';
+
 export interface AppConfig {
+  APP_ENV?: AppEnvironment;
   API_URL?: string;
   API_MODE?: 'api' | 'mock' | 'hybrid';
   APP_VERSION?: string;

@@ -356,12 +356,13 @@ jobs:
 
           cat <<EOF > apps/frontend/out/config.js
           window.__APP_CONFIG__ = {
+            APP_ENV: "${{ env.ENV }}",
             API_URL: "https://${CLOUDFRONT_DOMAIN}/api",
             API_MODE: "${TARGET_MODE}",
             APP_VERSION: "${{ env.VERSION }}"
           };
           EOF
-          echo "✅ config.js generated with API_URL=https://${CLOUDFRONT_DOMAIN}/api, API_MODE=${TARGET_MODE}, APP_VERSION=${{ env.VERSION }}"
+          echo "✅ config.js generated with APP_ENV=${{ env.ENV }}, API_URL=https://${CLOUDFRONT_DOMAIN}/api, API_MODE=${TARGET_MODE}, APP_VERSION=${{ env.VERSION }}"
           cat apps/frontend/out/config.js
 
       # ------------------------------------------------------------------------

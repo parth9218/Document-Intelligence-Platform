@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { apiRouting } from '@/config/api-routing';
+import { isDevEnvironment } from '@/config/env';
 import { ToastProvider } from '@/components/ui/toast';
 import { DevToolbar } from './dev-toolbar';
 
@@ -13,7 +14,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       // Check if any route mode is set to mock
       const hasMock = Object.values(apiRouting).some((mode) => mode === 'mock');
       
-      if (process.env.NODE_ENV === 'development' && hasMock) {
+      if (isDevEnvironment() && hasMock) {
         try {
           const { worker } = await import('@/mocks/browser');
           await worker.start({

@@ -142,7 +142,7 @@ When making API calls, `api-client.ts` resolves endpoints through an explicit pr
 To allow frontend development completely independent of AWS services or backend API availability, the client features a **Mock Service Worker (MSW)** hybrid routing engine:
 
 - **Granular Route Toggles**: Individual endpoints can be routed to `'api'` (live backend) or `'mock'` (browser Service Worker emulation) independently via `src/config/api-routing.ts`.
-- **Interactive Floating DevToolbar**: In development mode (`NODE_ENV !=='prod'`), a floating dev widget (`<DevToolbar />`) appears in the bottom right corner, allowing developers to toggle between Live API and Mock modes on the fly.
+- **Interactive Floating DevToolbar**: In `local` and `dev` environments (`APP_ENV` is `'local'` or `'dev'`), a floating dev widget (`<DevToolbar />`) appears in the bottom right corner, allowing developers to toggle between Live API and Mock modes on the fly.
 - **Realistic Emulation**: The mock handlers emulate S3 upload latencies, quota validation rejections (HTTP 400/429), and readable SSE streams with simulated tokens and citation payloads.
 
 ---
@@ -159,7 +159,7 @@ To allow frontend development completely independent of AWS services or backend 
 1. **Configure Environment Variables**:
 
    ```bash
-   cp .env.example .env.development
+   cp .env.example .env
    ```
 
 2. **Install Dependencies**:
@@ -170,17 +170,18 @@ To allow frontend development completely independent of AWS services or backend 
 
 3. **Start Development Server**:
    ```bash
-   # Start with local environment settings on port 3001
-   npm run dev:local
+   # Start local development server on port 3001
+   npm run dev
    ```
    Open `http://localhost:3001` in your browser. The application loads with MSW active and `<DevToolbar />` enabled.
 
 ### Key Environment Variables
 
-| Variable               | Default (Local)         | Purpose                                           |
-| :--------------------- | :---------------------- | :------------------------------------------------ |
-| `NEXT_PUBLIC_API_URL`  | `http://localhost:3000` | Backend API base URL for live requests            |
-| `NEXT_PUBLIC_API_MODE` | `hybrid`                | Default routing mode (`api`, `mock`, or `hybrid`) |
+| Variable               | Default (Local)         | Purpose                                                        |
+| :--------------------- | :---------------------- | :------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_ENV`  | `local`                 | Runtime environment fallback (`local`, `dev`, `stg`, or `prod`) |
+| `NEXT_PUBLIC_API_URL`  | `http://localhost:3000` | Backend API base URL for live requests                         |
+| `NEXT_PUBLIC_API_MODE` | `hybrid`                | Default routing mode (`api`, `mock`, or `hybrid`)              |
 
 ---
 
@@ -209,12 +210,12 @@ const nextConfig: NextConfig = {
 
 ## Key Scripts
 
-| Command             | Description                                                                    |
-| :------------------ | :----------------------------------------------------------------------------- |
-| `npm run dev:local` | Starts Next.js development server with `.env.development` on port 3001         |
-| `npm run dev:prod`  | Starts Next.js development server with `.env.production` on port 3001          |
-| `npm run build`     | Builds and statically exports the client application into the `out/` directory |
-| `npm run lint`      | Runs ESLint verification across TypeScript components                          |
+| Command         | Description                                                                    |
+| :-------------- | :----------------------------------------------------------------------------- |
+| `npm run dev`   | Starts Next.js development server on port 3001 using `.env` (`APP_ENV=local`)  |
+| `npm run build` | Builds and statically exports the client application into the `out/` directory |
+| `npm run start` | Serves the Next.js application locally                                         |
+| `npm run lint`  | Runs ESLint verification across TypeScript components                          |
 
 ---
 

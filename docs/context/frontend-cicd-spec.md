@@ -76,6 +76,7 @@ s3://${ARTIFACT_BUCKET_NAME}/
 * The pipeline dynamically generates `config.js` on the runner prior to S3 upload:
   ```javascript
   window.__APP_CONFIG__ = {
+    APP_ENV: "${ENV}", // Accepted values: 'local', 'dev', 'stg', 'prod'
     API_URL: "https://${CLOUDFRONT_DOMAIN}/api",
     API_MODE: "${TARGET_MODE}",
     APP_VERSION: "${VERSION}"
@@ -166,7 +167,7 @@ sequenceDiagram
         GH->>Query: Query AWS State (frontend_bucket_id, cloudfront_dist_id, cloudfront_domain)
         Query-->>GH: Return Target Infrastructure Outputs
         GH->>EnvS3: aws s3 sync out/ s3://${FRONTEND_BUCKET_ID} --delete (exclude config.js)
-        GH->>GH: Generate runtime out/config.js (API_URL, API_MODE, APP_VERSION)
+        GH->>GH: Generate runtime out/config.js (APP_ENV, API_URL, API_MODE, APP_VERSION)
         GH->>EnvS3: aws s3 cp config.js with public, max-age=0, s-maxage=86400, must-revalidate
         GH->>CF: Invalidate CloudFront Cache (/*)
     end

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { apiRouting, type ApiRoutingConfig, type EndpointMode } from '@/config/api-routing';
+import { isDevEnvironment } from '@/config/env';
 import { RefreshCw, Terminal, X, Database } from 'lucide-react';
 
 export function DevToolbar() {
@@ -21,7 +22,7 @@ export function DevToolbar() {
     };
   }, []);
 
-  if (!isMounted || process.env.NODE_ENV === 'production') {
+  if (!isMounted || !isDevEnvironment()) {
     return null;
   }
 

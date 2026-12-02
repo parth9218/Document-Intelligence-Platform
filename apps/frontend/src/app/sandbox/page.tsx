@@ -1,14 +1,23 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
+import { isDevEnvironment } from '@/config/env';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { useToast } from '@/components/ui/toast';
 import { Sparkles, CheckCircle, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 export default function SandboxPage() {
-  // Lock sandbox access to development environments only (404 in production)
-  if (process.env.NODE_ENV === 'production') {
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  const [progressVal, setProgressVal] = useState<number>(45);
+  const { toast } = useToast();
+
+  // Lock sandbox access to local and dev environments only (404 in stg/prod)
+  if (!isMounted || !isDevEnvironment()) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center min-h-[400px] text-center font-sans">
         <h1 className="text-4xl font-extrabold text-foreground">404</h1>
@@ -16,8 +25,6 @@ export default function SandboxPage() {
       </div>
     );
   }
-  const [progressVal, setProgressVal] = useState<number>(45);
-  const { toast } = useToast();
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-300 p-8 flex flex-col items-center">

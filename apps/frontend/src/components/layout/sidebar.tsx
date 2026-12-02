@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { useAppStore } from '@/store/useAppStore';
+import { isDevEnvironment } from '@/config/env';
 import { LayoutDashboard, ExternalLink, ChevronLeft, ChevronRight, Cpu } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -11,6 +12,12 @@ export function Sidebar() {
   const sidebarCollapsed = useAppStore((state) => state.sidebarCollapsed);
   const setSidebarCollapsed = useAppStore((state) => state.setSidebarCollapsed);
   const pathname = usePathname();
+  const isMounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+  const showDevTools = isMounted && isDevEnvironment();
 
   const toggleSidebar = () => {
     setSidebarCollapsed(!sidebarCollapsed);
@@ -22,7 +29,7 @@ export function Sidebar() {
       href: '/',
       icon: LayoutDashboard,
     },
-    ...(process.env.NODE_ENV !== 'production'
+    ...(showDevTools
       ? [
           {
             name: 'Sandbox UI',
@@ -112,7 +119,7 @@ export function Sidebar() {
         })}
 
         {/* External API Docs Link */}
-        {process.env.NODE_ENV !== 'production' && (
+        {showDevTools && (
           <a
             href="http://localhost:3000/api-docs"
             target="_blank"
