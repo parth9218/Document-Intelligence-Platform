@@ -1,0 +1,15 @@
+{
+  "pull_request": {
+    "number": 103,
+    "base": {
+      "ref": "dev"
+    },
+    "head": {
+      "ref": "feat/worker-changes",
+      "sha": "0000000000000000000000000000000000000003"
+    }
+  },
+  "repository": {
+    "default_branch": "dev"
+  }
+}

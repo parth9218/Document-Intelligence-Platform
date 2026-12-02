@@ -1,0 +1,15 @@
+{
+  "pull_request": {
+    "number": 102,
+    "base": {
+      "ref": "dev"
+    },
+    "head": {
+      "ref": "feat/frontend-changes",
+      "sha": "0000000000000000000000000000000000000002"
+    }
+  },
+  "repository": {
+    "default_branch": "dev"
+  }
+}

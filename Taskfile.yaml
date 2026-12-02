@@ -161,3 +161,36 @@ tasks:
     dir: .github/workflows/frontend-deploy
     cmds:
       - task tag-prod
+
+  # --------------------------------------------------------------------------
+  # PR CI Workflows (.github/workflows/pr-ci)
+  # --------------------------------------------------------------------------
+  pr-ci-list:
+    desc: List PR CI workflow jobs
+    dir: .github/workflows/pr-ci
+    cmds:
+      - task list
+
+  pr-ci-api:
+    desc: Test PR CI path detection for apps/api locally
+    dir: .github/workflows/pr-ci
+    cmds:
+      - task test-pr-api
+
+  pr-ci-frontend:
+    desc: Test PR CI path detection for apps/frontend locally
+    dir: .github/workflows/pr-ci
+    cmds:
+      - task test-pr-frontend
+
+  pr-ci-worker:
+    desc: Test PR CI path detection for apps/worker locally
+    dir: .github/workflows/pr-ci
+    cmds:
+      - task test-pr-worker
+
+  pr-ci-docs:
+    desc: Test PR CI full pass-through for docs-only PR locally
+    dir: .github/workflows/pr-ci
+    cmds:
+      - task test-pr-docs

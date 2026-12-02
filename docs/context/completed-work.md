@@ -348,5 +348,11 @@ This document lists completed tasks and code files created.
   - Added `kubectl_manifest.argocd_ecr_secret` and updated `argocd_applicationset` dependencies in `infra/terraform/k8s/k8s.tf`.
   - Pruned redundant `argocd-repo-server` IAM policy (`argocd_repo_server_ecr_policy`), IAM role (`argocd_repo_server_role`), and EKS Pod Identity Association from `infra/terraform/aws/modules/eks/iam.tf`, as well as unused `AWS_REGION` environment variable from `infra/terraform/k8s/helm.tf`, strictly enforcing the Principle of Least Privilege.
   - Updated architecture specifications in `docs/context/helm-gitops-multi-source-spec.md` with sequence and topology diagrams.
+- **PR-Based CI Pipeline for `dev` Branch (Task 508)**:
+  - Implemented [.github/workflows/pr-ci.yml](file:///Users/parth/RAG/Document%20Intelligence%20Platform/.github/workflows/pr-ci.yml) triggering on conflict-free `pull_request` events targeting `dev` (`opened`, `synchronize`, `reopened`, `ready_for_review`).
+  - Configured `detect-changes` job to set `ci/pr-pipeline` commit status to `pending` and output changed component flags (`api`, `frontend`, `worker`) via `git diff --name-only`.
+  - Configured parallel component unit test jobs (`test-api`, `test-frontend`, `test-worker`) with zero external service dependencies (no Postgres, LocalStack, or AWS CLI).
+  - Implemented `pr-ci-status` (`PR CI Status`) gatekeeper job (`if: always()`) to evaluate component results, update the PR head commit status (`success` / `failure`), render Shields.io status badges, write a structured report to `$GITHUB_STEP_SUMMARY`, and fail on any failed/cancelled test job.
+  - Added local `act` simulation fixtures under [.github/workflows/pr-ci/Taskfile.yaml](file:///Users/parth/RAG/Document%20Intelligence%20Platform/.github/workflows/pr-ci/Taskfile.yaml) and `.github/workflows/pr-ci/events/`, plus convenience tasks in root [Taskfile.yaml](file:///Users/parth/RAG/Document%20Intelligence%20Platform/Taskfile.yaml).
 
 
