@@ -179,7 +179,7 @@ nav:
       - Cloud Pipelines & Delivery:
           - "Trunk-Based Architecture": "deployment/overview.md"
           - "Initial AWS & GitHub Setup": "deployment/initial-account-setup.md"
-          - "🚧 Pull Request Validation Pipeline": "deployment/ci-pipeline.md"
+          - "Pull Request Validation Pipeline": "deployment/ci-pipeline.md"
           - "Development Continuous Deployment": "deployment/cd-dev.md"
           - "Staging & Production Promotion": "deployment/cd-staging-production.md"
           - "Infrastructure Deployment Order": "deployment/infrastructure-deployment.md"

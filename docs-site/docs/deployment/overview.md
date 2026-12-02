@@ -37,7 +37,7 @@ The diagram below illustrates how code flows from feature branches to the `dev` 
 flowchart TD
     subgraph DevelopmentCycle ["Development Trunk (dev)"]
         direction TB
-        FeatureBranch["Feature Work / Commits"] --> PR["Pull Request Gate<br/>(🚧 Planned Tests & Linting)"]
+        FeatureBranch["Feature Work / Commits"] --> PR["Pull Request Gate<br/>(pr-ci.yml: Path-Filtered Unit Tests)"]
         PR --> DevTrunk["Trunk Branch: dev<br/>(Continuous Integration)"]
         DevTrunk --> DevDeploy["Automated Dev Deployment<br/>(Build once, push to Dev ECR/S3)"]
     end
