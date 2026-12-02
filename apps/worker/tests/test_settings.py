@@ -41,6 +41,19 @@ class TestSettingsAndLogging(unittest.TestCase):
                         importlib.reload(settings_module)
                     self.assertIn(f"Invalid PYTHON_ENV: '{env}'", str(ctx.exception))
 
+    def test_dotenv_loaded_only_in_local(self):
+        with patch("dotenv.load_dotenv") as mock_load_dotenv:
+            with patch.dict(os.environ, {"PYTHON_ENV": "local"}, clear=False):
+                importlib.reload(settings_module)
+                mock_load_dotenv.assert_called_once()
+
+        for cloud_env in ("dev", "stg", "prod"):
+            with self.subTest(env=cloud_env):
+                with patch("dotenv.load_dotenv") as mock_load_dotenv:
+                    with patch.dict(os.environ, {"PYTHON_ENV": cloud_env}, clear=False):
+                        importlib.reload(settings_module)
+                        mock_load_dotenv.assert_not_called()
+
     def test_logger_format_by_environment(self):
         with patch.dict(os.environ, {"PYTHON_ENV": "local"}, clear=False):
             importlib.reload(settings_module)

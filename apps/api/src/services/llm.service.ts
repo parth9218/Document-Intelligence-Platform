@@ -257,7 +257,7 @@ export class LocalLlmProvider implements ILlmProvider {
     const model = config.llm.model;
 
     try {
-      const timeoutSignal = AbortSignal.timeout(15000);
+      const timeoutSignal = AbortSignal.timeout(30000);
       const activeSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
       const response = await fetch(`${endpoint}/v1/chat/completions`, {
         method: 'POST',
@@ -319,6 +319,7 @@ export class LocalLlmProvider implements ILlmProvider {
       yield { done: true };
 
     } catch (err: any) {
+      console.error(err);
       if (signal?.aborted) return;
       logger.error(
         `[LocalLlmProvider] Ollama unavailable (${err.message}). Using deterministic stub response.`,

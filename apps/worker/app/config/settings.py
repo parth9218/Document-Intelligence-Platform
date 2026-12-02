@@ -8,6 +8,16 @@ if _raw_python_env not in ALLOWED_ENVIRONMENTS:
         f"Invalid PYTHON_ENV: '{_raw_python_env}'. Accepted values are: {', '.join(ALLOWED_ENVIRONMENTS)}."
     )
 
+# Load .env only when running locally (mirrors apps/api behavior)
+if _raw_python_env == "local":
+    from dotenv import load_dotenv
+    _worker_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+    _dotenv_path = os.path.join(_worker_dir, ".env")
+    if os.path.exists(_dotenv_path):
+        load_dotenv(_dotenv_path)
+    else:
+        raise FileNotFoundError(f"No .env file found at {_dotenv_path}")
+
 
 class Settings:
     # Runtime Environment (local, dev, stg, prod)
@@ -44,8 +54,8 @@ class Settings:
     S3_BUCKET_NAME: str = os.getenv("S3_BUCKET")
     
     # AWS Credentials (optional, mock keys used for Localstack)
-    #AWS_ACCESS_KEY_ID: str = os.getenv("AWS_ACCESS_KEY_ID")
-    #AWS_SECRET_ACCESS_KEY: str = os.getenv("AWS_SECRET_ACCESS_KEY")
+    AWS_ACCESS_KEY_ID: str = os.getenv("AWS_ACCESS_KEY_ID")
+    AWS_SECRET_ACCESS_KEY: str = os.getenv("AWS_SECRET_ACCESS_KEY")
 
     # Embedding Provider Configuration (local or bedrock)
     EMBEDDING_PROVIDER: str = os.getenv("EMBEDDING_PROVIDER", "local")

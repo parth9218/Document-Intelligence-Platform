@@ -44,6 +44,7 @@ Extracted text is tokenized into sliding-window paragraph chunks, embedded into 
 | `psycopg` / `psycopg2-binary` | PostgreSQL database drivers | Database connectivity supporting IAM authentication tokens and SSL certificates                           |
 | `PyMuPDF` (`fitz`)            | High-speed PDF parsing      | Extracts page-by-page text layout natively without heavy OCR or headless browser overhead                 |
 | `sentence-transformers`       | Offline local embeddings    | Local inference using `intfloat/e5-large-v2` (configured via `requirements-local.txt`)                    |
+| `python-dotenv`               | Configuration management    | Loads local `.env` settings into `Settings` when `PYTHON_ENV=local`                                       |
 
 ---
 
@@ -148,7 +149,7 @@ classDiagram
 
 2. **Configure Environment Variables**:
 
-   The worker reads all configuration directly from process environment variables (no `.env` auto-loading). Copy the template to pass via Docker `--env-file .env` or export into your shell:
+   When `PYTHON_ENV=local` (the default), `settings.py` automatically loads `apps/worker/.env` via `python-dotenv`. In `dev`, `stg`, and `prod`, `.env` loading is skipped and variables are read strictly from the container environment.
 
    ```bash
    cp .env.example .env
@@ -162,14 +163,7 @@ classDiagram
    ```
 
 4. **Run Background Worker Daemon**:
-   Run via the local Docker container (recommended):
    ```bash
-   docker build -t docintel-worker:latest .
-   docker run --rm --env-file .env docintel-worker:latest
-   ```
-   Or directly with exported environment variables:
-   ```bash
-   set -a && source .env && set +a
    python main.py
    ```
    The daemon connects to the local SQS queue, logs queue health, spawns the DLQ observer, and blocks on incoming messages.
