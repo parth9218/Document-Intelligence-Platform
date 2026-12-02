@@ -26,6 +26,7 @@ on:
       - synchronize
       - reopened
       - ready_for_review
+  workflow_dispatch:
 
 concurrency:
   group: pr-ci-${{ github.event.pull_request.number || github.ref }}
@@ -52,7 +53,7 @@ jobs:
 
     steps:
       - name: Set Pending Commit Status
-        if: ${{ !env.ACT && github.event.pull_request.head.sha != '' }}
+        if: env.ACT != 'true' && github.event.pull_request.head.sha != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -94,9 +95,11 @@ jobs:
           echo "Changed files:"
           echo "$CHANGED_FILES"
 
-          API_CHANGED=$(echo "$CHANGED_FILES" | grep -qE '^apps/api/' && echo "true" || echo "false")
-          FRONTEND_CHANGED=$(echo "$CHANGED_FILES" | grep -qE '^apps/frontend/' && echo "true" || echo "false")
-          WORKER_CHANGED=$(echo "$CHANGED_FILES" | grep -qE '^apps/worker/' && echo "true" || echo "false")
+          CODE_CHANGED_FILES=$(echo "$CHANGED_FILES" | grep -vE '\.md$' || true)
+
+          API_CHANGED=$(echo "$CODE_CHANGED_FILES" | grep -qE '^apps/api/' && echo "true" || echo "false")
+          FRONTEND_CHANGED=$(echo "$CODE_CHANGED_FILES" | grep -qE '^apps/frontend/' && echo "true" || echo "false")
+          WORKER_CHANGED=$(echo "$CODE_CHANGED_FILES" | grep -qE '^apps/worker/' && echo "true" || echo "false")
 
           if [ "$API_CHANGED" = "true" ] || [ "$FRONTEND_CHANGED" = "true" ] || [ "$WORKER_CHANGED" = "true" ]; then
             ANY_CHANGED="true"
@@ -306,7 +309,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Update PR Commit Status
-        if: ${{ !env.ACT && needs.detect-changes.outputs.head_sha != '' }}
+        if: env.ACT != 'true' && needs.detect-changes.outputs.head_sha != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
