@@ -1,3 +1,4 @@
+import { shutdownTelemetry } from './telemetry/tracing';
 import { config } from './config';
 import app from './app';
 import { startCleanupJob } from './jobs/cleanup';
@@ -29,10 +30,15 @@ const server = app.listen(PORT, () => {
 });
 
 // Handle graceful shutdown on process termination
-process.on('SIGTERM', () => {
-  logger.info('SIGTERM signal received: closing HTTP server...');
+const handleShutdown = (signal: string): void => {
+  logger.info(`${signal} signal received: closing HTTP server...`);
   clearInterval(cleanupInterval);
-  server.close(() => {
+  server.close(async () => {
     logger.info('HTTP server closed');
+    await shutdownTelemetry();
+    process.exit(0);
   });
-});
+};
+
+process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+process.on('SIGINT', () => handleShutdown('SIGINT'));

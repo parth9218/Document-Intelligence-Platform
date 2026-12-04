@@ -102,4 +102,11 @@ export const config = {
   // When true, logger.error() includes the full stack trace and the Winston
   // log level is lowered to 'debug'. Set DEBUG_LOG=true to enable.
   debugLog: process.env.DEBUG_LOG === 'true',
+
+  otel: {
+    disabled: process.env.OTEL_SDK_DISABLED === 'true',
+    serviceName: process.env.OTEL_SERVICE_NAME || 'docintel-api',
+    endpoint: process.env.OTEL_EXPORTER_OTLP_ENDPOINT || 'http://localhost:4317',
+    protocol: process.env.OTEL_EXPORTER_OTLP_PROTOCOL || 'grpc',
+  },
 };

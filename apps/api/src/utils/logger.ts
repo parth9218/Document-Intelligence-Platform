@@ -36,6 +36,31 @@ const winstonLogger = winston.createLogger({
   ],
 });
 
+// ── PII / Noise Guard ───────────────────────────────────────────────────────
+// Strip sensitive keys (raw session cookies, query prompts, chunk content)
+// before logs are serialized to console or forwarded via OTLP.
+const REDACTED_KEYS = new Set<string>([
+  'cookieValue',
+  'session_token',
+  'sessionToken',
+  'cookie',
+  'authorization',
+  'prompt',
+  'chunkContent',
+  'chunks',
+]);
+
+function sanitizeMeta(meta?: Record<string, unknown>): Record<string, unknown> | undefined {
+  if (!meta) {
+    return undefined;
+  }
+  const sanitized: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(meta)) {
+    sanitized[key] = REDACTED_KEYS.has(key) ? '[REDACTED]' : value;
+  }
+  return sanitized;
+}
+
 // ── Public logger facade ────────────────────────────────────────────────────
 // Preserves the same call signature used across the entire codebase:
 //   logger.debug(message, meta?)
@@ -46,15 +71,15 @@ const winstonLogger = winston.createLogger({
 
 export const logger = {
   debug(message: string, meta?: Record<string, unknown>): void {
-    winstonLogger.debug(message, meta);
+    winstonLogger.debug(message, sanitizeMeta(meta));
   },
 
   info(message: string, meta?: Record<string, unknown>): void {
-    winstonLogger.info(message, meta);
+    winstonLogger.info(message, sanitizeMeta(meta));
   },
 
   warn(message: string, meta?: Record<string, unknown>): void {
-    winstonLogger.warn(message, meta);
+    winstonLogger.warn(message, sanitizeMeta(meta));
   },
 
   /**
@@ -76,6 +101,6 @@ export const logger = {
           ? { error }
           : {};
 
-    winstonLogger.error(message, { ...errorMeta, ...meta });
+    winstonLogger.error(message, { ...errorMeta, ...sanitizeMeta(meta) });
   },
 };

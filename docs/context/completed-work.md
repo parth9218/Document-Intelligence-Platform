@@ -363,3 +363,10 @@ This document lists completed tasks and code files created.
   - Verified with `docker compose config`, `terraform fmt -check -recursive` / `terraform validate`, and `helm lint` / `helm template`.
 
 
+
+- **API OpenTelemetry Bootstrap & Winston Log Correlation (Task 602)**:
+  - Installed OpenTelemetry Node.js SDK, OTLP gRPC exporters (`trace`, `metrics`, `logs`), `@opentelemetry/auto-instrumentations-node`, `@prisma/instrumentation`, and `@opentelemetry/instrumentation-winston` in [package.json](file:///Users/parth/RAG/Document%20Intelligence%20Platform/apps/api/package.json).
+  - Created [tracing.ts](file:///Users/parth/RAG/Document%20Intelligence%20Platform/apps/api/src/telemetry/tracing.ts) bootstrapping `NodeSDK` with OTLP gRPC trace/metric/log exporters, `PrismaInstrumentation`, `WinstonInstrumentation`, and `getNodeAutoInstrumentations` (ignoring `/health` probes), while respecting `OTEL_SDK_DISABLED=true` and exposing `shutdownTelemetry()`.
+  - Imported `shutdownTelemetry` from `./telemetry/tracing` as the first line of [index.ts](file:///Users/parth/RAG/Document%20Intelligence%20Platform/apps/api/src/index.ts) and wired `SIGTERM`/`SIGINT` graceful shutdown to flush telemetry before exit.
+  - Added centralized `otel` configuration in [config/index.ts](file:///Users/parth/RAG/Document%20Intelligence%20Platform/apps/api/src/config/index.ts) and added PII/noise redaction (`sanitizeMeta`) in [logger.ts](file:///Users/parth/RAG/Document%20Intelligence%20Platform/apps/api/src/utils/logger.ts) while preserving `devFormat`/`jsonFormat` and OTel `trace_id`/`span_id`/`trace_flags` correlation.
+  - Verified clean TypeScript build (`npm run build`), full Jest suite pass (`OTEL_SDK_DISABLED=true npm test` — 7 suites, 72 tests), and active-span Winston JSON log correlation via `ts-node`.

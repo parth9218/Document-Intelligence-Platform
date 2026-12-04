@@ -48,7 +48,7 @@
 ## Phase 6: OpenTelemetry Observability
 
 - [x] **Task 601**: Local Grafana LGTM Setup & EKS CloudWatch Observability Add-on ── _Complete_
-- [ ] **Task 602**: API OpenTelemetry Bootstrap & Winston Log Correlation ── _Incomplete_
+- [x] **Task 602**: API OpenTelemetry Bootstrap & Winston Log Correlation ── _Complete_
 - [ ] **Task 603**: Worker OpenTelemetry Bootstrap & Python Log Correlation ── _Incomplete_
 - [ ] **Task 604**: S3 Metadata Trace Propagation & Worker Span Links ── _Incomplete_
 - [ ] **Task 605**: API Custom RAG Spans & Business Metrics ── _Incomplete_
