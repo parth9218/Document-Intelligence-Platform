@@ -42,6 +42,14 @@ spec:
             - secretRef:
                 name: {{ index .Values.container "parameters-object" }}
           env:
+            - name: OTEL_SERVICE_NAME
+              value: "{{ .Values.projectName }}-{{ .Values.appName }}"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://cloudwatch-agent.amazon-cloudwatch:4317"
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: "grpc"
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "deployment.environment={{ .Values.environment }}"
             {{- range $key, $value := .Values.env }}
             - name: {{ $key }}
               value: {{ $value | quote }}
