@@ -63,6 +63,7 @@ module "eks" {
         }
       })
     }
+    amazon-cloudwatch-observability = {}
   }
 
   # Add admin user ARNs to cluster access entries for AWS Console access

@@ -293,3 +293,29 @@ resource "aws_eks_pod_identity_association" "external_secrets" {
   role_arn        = aws_iam_role.external_secrets_role.arn
 }
 
+# CloudWatch Observability Agent Role & Pod Identity
+resource "aws_iam_role" "cloudwatch_agent_role" {
+  name               = "${var.project_name}-${var.environment}-cloudwatch-agent"
+  assume_role_policy = data.aws_iam_policy_document.assume-role-policy-document.json
+}
+
+locals {
+  cloudwatch_agent_policy_arns = {
+    cloudwatch_agent = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+    xray_write       = "arn:aws:iam::aws:policy/AWSXrayWriteOnlyAccess"
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "cloudwatch_agent" {
+  for_each   = local.cloudwatch_agent_policy_arns
+  role       = aws_iam_role.cloudwatch_agent_role.name
+  policy_arn = each.value
+}
+
+resource "aws_eks_pod_identity_association" "cloudwatch_agent" {
+  cluster_name    = module.eks.cluster_name
+  namespace       = "amazon-cloudwatch"
+  service_account = "cloudwatch-agent"
+  role_arn        = aws_iam_role.cloudwatch_agent_role.arn
+}
+
