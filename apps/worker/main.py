@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
 from app.config.settings import settings
 from app.utils.logger import setup_logging, logger
+from app.telemetry import init_telemetry, shutdown_telemetry
 from app.clients.sqs_client import SqsClient
 from app.handlers.job_handler import JobHandler
 from app.consumers.sqs_consumer import SqsConsumer
@@ -79,55 +80,59 @@ def run_dlq_poller(sqs_client: SqsClient, handler: JobHandler, dlq_url: str) -> 
     logger.info("[DLQ Poller] DLQ poller thread stopping.")
 
 def main() -> None:
-    # 1. Initialize structured logging
+    # 1. Initialize structured logging & OpenTelemetry SDK
     setup_logging()
-    
-    logger.info(f"Starting background worker daemon. Worker ID: {WORKER_ID}")
+    init_telemetry()
 
-    # 2. Register signal handlers
-    signal.signal(signal.SIGINT, handle_shutdown)
-    signal.signal(signal.SIGTERM, handle_shutdown)
+    try:
+        logger.info(f"Starting background worker daemon. Worker ID: {WORKER_ID}")
 
-    # 3. Instantiate SQS client and verify Queue URLs with retries
-    sqs_client = SqsClient()
-    queue_url = settings.QUEUE_URL
-    dlq_url = settings.DLQ_URL
-    connected = False
+        # 2. Register signal handlers
+        signal.signal(signal.SIGINT, handle_shutdown)
+        signal.signal(signal.SIGTERM, handle_shutdown)
 
-    for attempt in range(10):
-        if sqs_client.check_queue_exists(queue_url) and sqs_client.check_queue_exists(dlq_url):
-            logger.info("Successfully connected to AWS SQS queues.")
-            connected = True
-            break
-        else:
-            logger.warning(
-                f"Attempt {attempt+1}/10: AWS SQS queues at {queue_url} or {dlq_url} not accessible yet. Retrying in 3s..."
-            )
-            time.sleep(3)
+        # 3. Instantiate SQS client and verify Queue URLs with retries
+        sqs_client = SqsClient()
+        queue_url = settings.QUEUE_URL
+        dlq_url = settings.DLQ_URL
+        connected = False
 
-    if not connected:
-        logger.critical("Fatal: AWS SQS queues could not be accessed. Exiting.")
-        sys.exit(1)
+        for attempt in range(10):
+            if sqs_client.check_queue_exists(queue_url) and sqs_client.check_queue_exists(dlq_url):
+                logger.info("Successfully connected to AWS SQS queues.")
+                connected = True
+                break
+            else:
+                logger.warning(
+                    f"Attempt {attempt+1}/10: AWS SQS queues at {queue_url} or {dlq_url} not accessible yet. Retrying in 3s..."
+                )
+                time.sleep(3)
 
-    # 4. Instantiate architecture layers
-    job_handler = JobHandler(worker_id=WORKER_ID)
-    sqs_consumer = SqsConsumer(sqs_client=sqs_client, job_handler=job_handler)
+        if not connected:
+            logger.critical("Fatal: AWS SQS queues could not be accessed. Exiting.")
+            sys.exit(1)
 
-    # 5. Start secondary thread for DLQ polling
-    dlq_thread = threading.Thread(
-        target=run_dlq_poller, 
-        args=(sqs_client, job_handler, dlq_url), 
-        daemon=True
-    )
-    dlq_thread.start()
+        # 4. Instantiate architecture layers
+        job_handler = JobHandler(worker_id=WORKER_ID)
+        sqs_consumer = SqsConsumer(sqs_client=sqs_client, job_handler=job_handler)
 
-    # 6. Enter primary polling consumer loop (blocking main thread)
-    sqs_consumer.start_consuming(queue_url=queue_url, should_shutdown=should_shutdown)
+        # 5. Start secondary thread for DLQ polling
+        dlq_thread = threading.Thread(
+            target=run_dlq_poller, 
+            args=(sqs_client, job_handler, dlq_url), 
+            daemon=True
+        )
+        dlq_thread.start()
 
-    # 7. Graceful exit cleanup
-    logger.info("Main thread cleaning up background assets...")
-    dlq_thread.join(timeout=5)
-    logger.info("Background worker daemon stopped. Exiting.")
+        # 6. Enter primary polling consumer loop (blocking main thread)
+        sqs_consumer.start_consuming(queue_url=queue_url, should_shutdown=should_shutdown)
+
+        # 7. Graceful exit cleanup
+        logger.info("Main thread cleaning up background assets...")
+        dlq_thread.join(timeout=5)
+        logger.info("Background worker daemon stopped. Exiting.")
+    finally:
+        shutdown_telemetry()
 
 if __name__ == "__main__":
     main()
