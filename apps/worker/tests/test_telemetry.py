@@ -134,6 +134,91 @@ class TestWorkerTelemetry(unittest.TestCase):
         self.assertEqual(record.otelSpanID, "00f067aa0ba902b7")
         self.assertEqual(record.otelTraceFlags, "01")
 
+    def test_worker_process_job_links_s3_traceparent_metadata(self):
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        with patch.dict(os.environ, {"OTEL_SDK_DISABLED": "false"}):
+            from app.handlers import job_handler as job_handler_module
+            from app.services.storage_service import S3StorageProvider
+
+            exporter = InMemorySpanExporter()
+            provider = TracerProvider()
+            provider.add_span_processor(SimpleSpanProcessor(exporter))
+            test_tracer = provider.get_tracer("test.worker")
+
+            api_trace_id_hex = "4bf92f3577b34da6a3ce929d0e0e4736"
+            api_span_id_hex = "00f067aa0ba902b7"
+            traceparent = f"00-{api_trace_id_hex}-{api_span_id_hex}-01"
+
+            mock_s3_client = MagicMock()
+            mock_s3_client.head_object.return_value = {
+                "ContentLength": 128,
+                "ContentType": "application/pdf",
+                "Metadata": {"traceparent": traceparent},
+            }
+            storage_provider = S3StorageProvider(s3_client=mock_s3_client)
+
+            mock_doc = MagicMock()
+            mock_doc.s3_key = "sessions/sess-1/documents/doc-1/file.pdf"
+            mock_doc.file_size_bytes = 128
+            mock_doc.mime_type = "application/pdf"
+
+            mock_job = MagicMock()
+            mock_job.status = "uploaded"
+            mock_job.checkpoint_index = None
+
+            mock_db = MagicMock()
+            mock_db.__enter__ = MagicMock(return_value=mock_db)
+            mock_db.__exit__ = MagicMock(return_value=False)
+
+            with patch.object(job_handler_module, "tracer", test_tracer), patch(
+                "app.handlers.job_handler.get_db", return_value=mock_db
+            ), patch(
+                "app.handlers.job_handler.JobRepository.get_job_by_document_id", return_value=mock_job
+            ), patch(
+                "app.handlers.job_handler.JobRepository.update_job_status"
+            ), patch(
+                "app.handlers.job_handler.JobRepository.mark_job_completed"
+            ), patch(
+                "app.services.document_service.JobRepository.get_document_by_id", return_value=mock_doc
+            ), patch(
+                "app.services.document_service.JobRepository.get_job_by_document_id", return_value=mock_job
+            ), patch(
+                "app.services.document_service.JobRepository.update_job_status"
+            ), patch(
+                "app.services.document_service.get_storage_provider", return_value=storage_provider
+            ), patch(
+                "app.services.document_service.ExtractorService"
+            ) as mock_extractor_cls, patch(
+                "app.services.document_service.ChunkerService"
+            ) as mock_chunker_cls, patch(
+                "app.services.document_service.get_embedding_provider"
+            ), patch(
+                "app.services.storage_service.tempfile.NamedTemporaryFile"
+            ) as mock_temp:
+                mock_file = MagicMock()
+                mock_file.name = "/tmp/nonexistent-otel-test.pdf"
+                mock_temp.return_value = mock_file
+                mock_extractor_cls.return_value.extract_text.return_value = []
+                mock_chunker_cls.return_value.chunk_document.return_value = []
+
+                handler = job_handler_module.JobHandler(worker_id="worker-test-1")
+                handler.process_job("doc-1", "sess-1")
+
+            spans = exporter.get_finished_spans()
+            process_spans = [s for s in spans if s.name == "worker.process_job"]
+            self.assertEqual(len(process_spans), 1)
+            span = process_spans[0]
+            self.assertEqual(span.attributes["document_id"], "doc-1")
+            self.assertEqual(span.attributes["session_id"], "sess-1")
+            self.assertEqual(span.attributes["worker_id"], "worker-test-1")
+            self.assertEqual(len(span.links), 1)
+            linked_ctx = span.links[0].context
+            self.assertEqual(format(linked_ctx.trace_id, "032x"), api_trace_id_hex)
+            self.assertEqual(format(linked_ctx.span_id, "016x"), api_span_id_hex)
+
 
 if __name__ == "__main__":
     unittest.main()

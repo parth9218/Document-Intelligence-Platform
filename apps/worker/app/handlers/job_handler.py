@@ -1,5 +1,6 @@
 import datetime
 from typing import Optional
+from opentelemetry import trace
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import NoResultFound
 from app.models.db import get_db
@@ -8,6 +9,8 @@ from app.services.document_service import DocumentService
 from app.utils.logger import logger, log_exception
 
 from app.errors import PermanentFailure, TransientFailure
+
+tracer = trace.get_tracer(__name__)
 
 class JobHandler:
     def __init__(self, worker_id: str):
@@ -19,6 +22,17 @@ class JobHandler:
         session_id: str
     ) -> None:
         """Coordinate the job execution, state transitions, and error routing."""
+        with tracer.start_as_current_span(
+            "worker.process_job",
+            attributes={
+                "document_id": document_id,
+                "session_id": session_id,
+                "worker_id": self.worker_id,
+            },
+        ):
+            self._execute_job(document_id, session_id)
+
+    def _execute_job(self, document_id: str, session_id: str) -> None:
         logger.info(
             f"[Handler] Beginning job orchestration", 
             extra={"document_id": document_id, "session_id": session_id}

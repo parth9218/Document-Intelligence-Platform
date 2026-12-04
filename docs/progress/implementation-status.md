@@ -50,7 +50,7 @@
 - [x] **Task 601**: Local Grafana LGTM Setup & EKS CloudWatch Observability Add-on ── _Complete_
 - [x] **Task 602**: API OpenTelemetry Bootstrap & Winston Log Correlation ── _Complete_
 - [x] **Task 603**: Worker OpenTelemetry Bootstrap & Python Log Correlation ── _Complete_
-- [ ] **Task 604**: S3 Metadata Trace Propagation & Worker Span Links ── _Incomplete_
+- [x] **Task 604**: S3 Metadata Trace Propagation & Worker Span Links ── _Complete_
 - [ ] **Task 605**: API Custom RAG Spans & Business Metrics ── _Incomplete_
 - [ ] **Task 606**: Worker Custom Pipeline Spans & Metrics ── _Incomplete_
 - [ ] **Task 607**: CloudWatch Dashboard & End-to-End Telemetry Verification ── _Incomplete_

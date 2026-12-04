@@ -66,5 +66,40 @@ class TestS3StorageProvider(unittest.TestCase):
             
         self.assertEqual(context.exception.error_code, "content_type_mismatch")
 
+    def test_download_file_attaches_case_insensitive_trace_link(self):
+        import os
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+        with patch.dict(os.environ, {"OTEL_SDK_DISABLED": "false"}):
+            exporter = InMemorySpanExporter()
+            provider = TracerProvider()
+            provider.add_span_processor(SimpleSpanProcessor(exporter))
+            tracer = provider.get_tracer("test.storage")
+
+            trace_id_hex = "4bf92f3577b34da6a3ce929d0e0e4736"
+            span_id_hex = "00f067aa0ba902b7"
+            self.mock_s3.head_object.return_value = {
+                "ContentLength": 100,
+                "ContentType": "application/pdf",
+                "Metadata": {"Traceparent": f"00-{trace_id_hex}-{span_id_hex}-01"},
+            }
+
+            with patch("app.services.storage_service.tempfile.NamedTemporaryFile") as mock_temp:
+                mock_file = MagicMock()
+                mock_temp.return_value = mock_file
+                mock_file.name = "/tmp/test-file.pdf"
+
+                with tracer.start_as_current_span("worker.process_job"):
+                    self.provider.download_file(self.s3_key, 100, "application/pdf")
+
+            spans = exporter.get_finished_spans()
+            self.assertEqual(len(spans), 1)
+            self.assertEqual(len(spans[0].links), 1)
+            linked = spans[0].links[0].context
+            self.assertEqual(format(linked.trace_id, "032x"), trace_id_hex)
+            self.assertEqual(format(linked.span_id, "016x"), span_id_hex)
+
 if __name__ == "__main__":
     unittest.main()

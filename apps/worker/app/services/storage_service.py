@@ -2,11 +2,15 @@ import os
 import tempfile
 from abc import ABC, abstractmethod
 from botocore.exceptions import ClientError
+from opentelemetry import trace
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 
 from app.clients.s3_client import S3Client
 from app.config.settings import settings
 from app.errors import PermanentFailure
 from app.utils.logger import logger, log_exception
+
+_propagator = TraceContextTextMapPropagator()
 
 class StorageProvider(ABC):
     @abstractmethod
@@ -45,6 +49,9 @@ class S3StorageProvider(StorageProvider):
                 )
             raise e
 
+        # Attach OTel Span Link if W3C traceparent was propagated via S3 object metadata
+        self._attach_trace_link(metadata)
+
         # Assert ContentLength matching
         actual_size = metadata.get("ContentLength", 0)
         if actual_size != expected_size:
@@ -74,6 +81,31 @@ class S3StorageProvider(StorageProvider):
                 os.remove(temp_file.name)
             log_exception(f"[S3Storage] Failed to download S3 file: {e}")
             raise e
+
+    @staticmethod
+    def _attach_trace_link(metadata: dict) -> None:
+        """Extract W3C traceparent from S3 user metadata and link it to the active span."""
+        if not isinstance(metadata, dict):
+            return
+        s3_metadata = metadata.get("Metadata")
+        if not isinstance(s3_metadata, dict):
+            return
+
+        traceparent = None
+        for key, value in s3_metadata.items():
+            if isinstance(key, str) and key.lower() == "traceparent" and isinstance(value, str) and value:
+                traceparent = value
+                break
+
+        if not traceparent:
+            return
+
+        parent_ctx = _propagator.extract({"traceparent": traceparent})
+        parent_span_ctx = trace.get_current_span(parent_ctx).get_span_context()
+        if parent_span_ctx and parent_span_ctx.is_valid:
+            current_span = trace.get_current_span()
+            if current_span.is_recording():
+                current_span.add_link(parent_span_ctx)
 
 def get_storage_provider() -> StorageProvider:
     """Factory to retrieve the configured storage provider."""

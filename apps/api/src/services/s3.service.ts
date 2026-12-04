@@ -1,5 +1,6 @@
 import { S3Client } from '@aws-sdk/client-s3';
-import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
+import { createPresignedPost, PresignedPostOptions } from '@aws-sdk/s3-presigned-post';
+import { context, propagation } from '@opentelemetry/api';
 import { config } from '../config';
 
 class S3Service {
@@ -17,22 +18,34 @@ class S3Service {
 
   /**
    * Generates a S3 presigned POST policy and fields for direct client multipart uploads.
+   * Propagates the active W3C traceparent via S3 object metadata (x-amz-meta-traceparent)
+   * when an active OpenTelemetry span is present.
    */
   public async generatePresignedPost(
     s3Key: string,
     mimeType: string,
     expiresInSeconds: number = config.limits.presignedPostExpiresSeconds
   ) {
+    const conditions: NonNullable<PresignedPostOptions['Conditions']> = [
+      ['content-length-range', config.limits.fileSizeMinBytes, config.limits.fileSizeMaxBytes],
+      ['eq', '$Content-Type', mimeType],
+    ];
+    const fields: Record<string, string> = {
+      'Content-Type': mimeType,
+    };
+
+    const carrier: Record<string, string> = {};
+    propagation.inject(context.active(), carrier);
+    if (carrier.traceparent) {
+      conditions.push(['eq', '$x-amz-meta-traceparent', carrier.traceparent]);
+      fields['x-amz-meta-traceparent'] = carrier.traceparent;
+    }
+
     return createPresignedPost(this.client, {
       Bucket: this.bucket,
       Key: s3Key,
-      Conditions: [
-        ['content-length-range', config.limits.fileSizeMinBytes, config.limits.fileSizeMaxBytes],
-        ['eq', '$Content-Type', mimeType],
-      ],
-      Fields: {
-        'Content-Type': mimeType,
-      },
+      Conditions: conditions,
+      Fields: fields,
       Expires: expiresInSeconds,
     });
   }
