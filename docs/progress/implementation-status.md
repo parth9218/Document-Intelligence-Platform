@@ -45,6 +45,16 @@
 - [x] **Task 507**: Multi-Environment API & Worker Container CI/CD Pipeline (`api-worker-cicd.yml`) ── _Complete_
 - [x] **Task 508**: PR-Based CI Pipeline for `dev` Branch (`pr-ci.yml`) ── _Complete_
 
+## Phase 6: OpenTelemetry Observability
+
+- [ ] **Task 601**: Local Grafana LGTM Setup & EKS CloudWatch Observability Add-on ── _Incomplete_
+- [ ] **Task 602**: API OpenTelemetry Bootstrap & Winston Log Correlation ── _Incomplete_
+- [ ] **Task 603**: Worker OpenTelemetry Bootstrap & Python Log Correlation ── _Incomplete_
+- [ ] **Task 604**: S3 Metadata Trace Propagation & Worker Span Links ── _Incomplete_
+- [ ] **Task 605**: API Custom RAG Spans & Business Metrics ── _Incomplete_
+- [ ] **Task 606**: Worker Custom Pipeline Spans & Metrics ── _Incomplete_
+- [ ] **Task 607**: CloudWatch Dashboard & End-to-End Telemetry Verification ── _Incomplete_
+
 ---
 
 ## Frontend Phase 1: Foundation, Tailwind & Hybrid Mocking
