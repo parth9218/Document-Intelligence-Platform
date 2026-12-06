@@ -40,6 +40,7 @@ DOCKER_LOG="${DOCKER_DIR}/docker.log"
 DB_LOG="${DOCKER_DIR}/db.log"
 LOCALSTACK_LOG="${DOCKER_DIR}/localstack.log"
 OLLAMA_LOG="${DOCKER_DIR}/ollama.log"
+OTEL_LGTM_LOG="${DOCKER_DIR}/otel-lgtm.log"
 PRISMA_LOG="${LOG_DIR}/prisma.log"
 API_LOG="${LOG_DIR}/api.log"
 WORKER_LOG="${LOG_DIR}/worker.log"
@@ -86,7 +87,7 @@ cleanup() {
   pkill -P $$ 2>/dev/null || true
 
   # Bring down Docker Compose infrastructure
-  echo -e "${YELLOW}Bringing down Docker Compose modules (db, localstack, ollama)...${NC}"
+  echo -e "${YELLOW}Bringing down Docker Compose modules (db, localstack, ollama, otel-lgtm)...${NC}"
   cd "${ROOT_DIR}"
   docker compose down >> "${DOCKER_LOG}" 2>&1 || true
   
@@ -99,7 +100,7 @@ cleanup() {
 trap cleanup SIGINT SIGTERM EXIT
 
 # 2. Start Docker Compose Infrastructure
-echo -e "\n${CYAN}[1/5] Starting Docker infrastructure modules (PostgreSQL, LocalStack, Ollama)...${NC}"
+echo -e "\n${CYAN}[1/5] Starting Docker infrastructure modules (PostgreSQL, LocalStack, Ollama, Grafana LGTM)...${NC}"
 docker compose up -d >> "${DOCKER_LOG}" 2>&1
 
 # Stream container logs in background to log sinks
@@ -110,6 +111,9 @@ docker logs -f docintel-localstack >> "${LOCALSTACK_LOG}" 2>&1 &
 PIDS+=($!)
 
 docker logs -f docintel-ollama >> "${OLLAMA_LOG}" 2>&1 &
+PIDS+=($!)
+
+docker logs -f docintel-otel-lgtm >> "${OTEL_LGTM_LOG}" 2>&1 &
 PIDS+=($!)
 
 echo -e "${YELLOW}Waiting for infrastructure containers to become healthy...${NC}"
@@ -147,6 +151,7 @@ wait_for_health() {
 wait_for_health "docintel-db"
 wait_for_health "docintel-localstack" || echo -e "${YELLOW}  ⚠ LocalStack is starting up (non-blocking for dev).${NC}"
 wait_for_health "docintel-ollama"
+wait_for_health "docintel-otel-lgtm"
 
 # 3. Prepare API Database (Prisma Client & Migrations)
 echo -e "\n${CYAN}[2/5] Syncing database schema with Prisma (apps/api)...${NC}"
@@ -205,11 +210,13 @@ echo -e "${CYAN}================================================================
 echo -e "${GREEN}  • Frontend Workspace : http://localhost:3001${NC}"
 echo -e "${GREEN}  • API Console        : http://localhost:3000${NC}"
 echo -e "${GREEN}  • Swagger API Docs   : http://localhost:3000/api-docs${NC}"
+echo -e "${GREEN}  • Grafana LGTM UI    : http://localhost:${GRAFANA_PORT:-3001}${NC}"
 echo -e "${CYAN}======================================================================${NC}"
 echo -e "${YELLOW}Logs for this session:${NC}"
-echo -e "  - LocalStack Init : logs/latest/localstack.log (tail -f logs/latest/localstack.log)"
-echo -e "  - Ollama Model Init: logs/latest/ollama.log     (tail -f logs/latest/ollama.log)"
-echo -e "  - PostgreSQL DB    : logs/latest/db.log"
+echo -e "  - LocalStack Init : logs/latest/docker/localstack.log (tail -f logs/latest/docker/localstack.log)"
+echo -e "  - Ollama Model Init: logs/latest/docker/ollama.log     (tail -f logs/latest/docker/ollama.log)"
+echo -e "  - Grafana LGTM     : logs/latest/docker/otel-lgtm.log  (tail -f logs/latest/docker/otel-lgtm.log)"
+echo -e "  - PostgreSQL DB    : logs/latest/docker/db.log"
 echo -e "  - Express API      : logs/latest/api.log        (tail -f logs/latest/api.log)"
 echo -e "  - Python Worker    : logs/latest/worker.log     (tail -f logs/latest/worker.log)"
 echo -e "  - Next.js Frontend : logs/latest/frontend.log"
