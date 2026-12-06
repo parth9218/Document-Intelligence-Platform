@@ -3,6 +3,7 @@
 import React, { useSyncExternalStore } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { isDevEnvironment } from '@/config/env';
+import { getBackendUrl } from '@/lib/api-client';
 import { LayoutDashboard, ExternalLink, ChevronLeft, ChevronRight, Cpu } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -121,7 +122,7 @@ export function Sidebar() {
         {/* External API Docs Link */}
         {showDevTools && (
           <a
-            href="http://localhost:3000/api-docs"
+            href={`${getBackendUrl().replace(/\/+$/, '')}/api-docs`}
             target="_blank"
             rel="noopener noreferrer"
             className={`flex items-center p-2.5 rounded-lg text-sm font-medium transition-all group relative text-muted hover:text-foreground hover:bg-card-border/20 border border-transparent cursor-pointer ${
