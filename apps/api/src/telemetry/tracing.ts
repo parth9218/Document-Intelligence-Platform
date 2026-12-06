@@ -1,14 +1,4 @@
 // OpenTelemetry SDK bootstrap — MUST be imported before Express, Prisma, pg, or AWS SDK.
-if ((process.env.NODE_ENV || 'local') === 'local') {
-  try {
-    // Load local .env before reading OTEL_* flags; dotenv is a devDependency pruned in prod images.
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    require('dotenv').config();
-  } catch {
-    // Ignore when dotenv is not installed (e.g., production container image).
-  }
-}
-
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
 import { OTLPLogExporter } from '@opentelemetry/exporter-logs-otlp-grpc';
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-grpc';
@@ -22,24 +12,22 @@ import { NodeSDK } from '@opentelemetry/sdk-node';
 import { ATTR_SERVICE_NAME } from '@opentelemetry/semantic-conventions';
 import { PrismaInstrumentation } from '@prisma/instrumentation';
 import { IncomingMessage } from 'http';
+import { config } from '../config';
 
 let sdk: NodeSDK | null = null;
 let shutdownPromise: Promise<void> | null = null;
 
 function initTelemetry(): NodeSDK | null {
-  if (process.env.OTEL_SDK_DISABLED === 'true') {
+  if (config.otel.disabled) {
     return null;
   }
 
-  const nodeEnv = process.env.NODE_ENV || 'local';
-  const serviceName = process.env.OTEL_SERVICE_NAME || 'docintel-api';
-  const otlpEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
-  const exporterConfig = otlpEndpoint ? { url: otlpEndpoint } : undefined;
+  const exporterConfig = config.otel.endpoint ? { url: config.otel.endpoint } : undefined;
 
   const resource = defaultResource().merge(
     resourceFromAttributes({
-      [ATTR_SERVICE_NAME]: serviceName,
-      'deployment.environment': nodeEnv,
+      [ATTR_SERVICE_NAME]: config.otel.serviceName,
+      'deployment.environment': config.nodeEnv,
     }),
   );
 

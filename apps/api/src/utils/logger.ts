@@ -43,6 +43,7 @@ const REDACTED_KEYS = new Set<string>([
   'cookieValue',
   'session_token',
   'sessionToken',
+  'sessionId',
   'cookie',
   'authorization',
   'prompt',
