@@ -87,6 +87,12 @@ module "acm" {
   api_hostname = var.api_hostname
 }
 
+module "observability" {
+  source       = "../observability"
+  project_name = var.project_name
+  environment  = var.environment
+}
+
 
 resource "null_resource" "db_grant" {
   depends_on = [

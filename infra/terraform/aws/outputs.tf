@@ -35,3 +35,9 @@ output "frontend_bucket_id" { value = module.core.frontend_bucket_id }
 output "ecr_registry_url" {
   value = module.core.ecr_registry_url
 }
+output "cloudwatch_dashboard_name" {
+  value = module.core.cloudwatch_dashboard_name
+}
+output "cloudwatch_dashboard_arn" {
+  value = module.core.cloudwatch_dashboard_arn
+}

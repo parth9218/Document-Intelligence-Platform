@@ -38,3 +38,9 @@ output "frontend_bucket_id" { value = module.storage.frontend_bucket_id }
 output "ecr_registry_url" {
   value = module.ecr.ecr_registry_url
 }
+output "cloudwatch_dashboard_name" {
+  value = module.observability.dashboard_name
+}
+output "cloudwatch_dashboard_arn" {
+  value = module.observability.dashboard_arn
+}
