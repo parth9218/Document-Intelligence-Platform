@@ -3,13 +3,8 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import fs from 'fs';
 import path from 'path';
-import dotenv from 'dotenv';
 import { config } from './config';
 import { getRdsIamAuthToken } from './utils/rds-auth';
-
-if (config.nodeEnv === 'local') {
-  dotenv.config();
-}
 
 /**
  * Creates and initializes the PostgreSQL connection pool.

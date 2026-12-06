@@ -1,4 +1,3 @@
-import dotenv from 'dotenv';
 export const ALLOWED_ENVIRONMENTS = ['local', 'dev', 'stg', 'prod'] as const;
 export type AppEnvironment = (typeof ALLOWED_ENVIRONMENTS)[number];
 
@@ -10,8 +9,10 @@ if (!ALLOWED_ENVIRONMENTS.includes(rawNodeEnv as AppEnvironment)) {
 }
 const nodeEnv: AppEnvironment = rawNodeEnv as AppEnvironment;
 
-if (nodeEnv === "local") {
-  dotenv.config();
+if (nodeEnv === 'local') {
+  // Lazy-load dotenv only in local dev/test; cloud images omit devDependencies
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require('dotenv').config();
 }
 
 const defaultAiProvider = nodeEnv === 'local' ? 'local' : 'bedrock';
