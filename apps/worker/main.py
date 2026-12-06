@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 from app.config.settings import settings
 from app.utils.logger import setup_logging, logger
 from app.telemetry import init_telemetry, shutdown_telemetry
+from app.telemetry.metrics import sqs_messages_processed_total
 from app.clients.sqs_client import SqsClient
 from app.handlers.job_handler import JobHandler
 from app.consumers.sqs_consumer import SqsConsumer
@@ -67,6 +68,7 @@ def run_dlq_poller(sqs_client: SqsClient, handler: JobHandler, dlq_url: str) -> 
                 finally:
                     # Always delete dead message from DLQ to prevent infinite loops
                     sqs_client.delete_message(dlq_url, msg["ReceiptHandle"])
+                    sqs_messages_processed_total.add(1, {"outcome": "dlq"})
 
         except Exception as e:
             logger.error(f"[DLQ Poller] Error in DLQ polling loop: {e}")

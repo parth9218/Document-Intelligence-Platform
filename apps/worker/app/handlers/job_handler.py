@@ -1,16 +1,16 @@
 import datetime
+import time
 from typing import Optional
-from opentelemetry import trace
+from opentelemetry.trace import Status, StatusCode
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import NoResultFound
 from app.models.db import get_db
 from app.repositories.job_repository import JobRepository
 from app.services.document_service import DocumentService
+from app.telemetry.metrics import job_duration_ms, tracer
 from app.utils.logger import logger, log_exception
 
 from app.errors import PermanentFailure, TransientFailure
-
-tracer = trace.get_tracer(__name__)
 
 class JobHandler:
     def __init__(self, worker_id: str):
@@ -20,7 +20,7 @@ class JobHandler:
         self, 
         document_id: str, 
         session_id: str
-    ) -> None:
+    ) -> str:
         """Coordinate the job execution, state transitions, and error routing."""
         with tracer.start_as_current_span(
             "worker.process_job",
@@ -29,10 +29,29 @@ class JobHandler:
                 "session_id": session_id,
                 "worker_id": self.worker_id,
             },
-        ):
-            self._execute_job(document_id, session_id)
+        ) as span:
+            start_time = time.perf_counter()
+            outcome: Optional[str] = None
+            try:
+                outcome = self._execute_job(document_id, session_id, span)
+                return outcome
+            except PermanentFailure as pf:
+                outcome = "permanent_failure"
+                span.record_exception(pf)
+                span.set_status(Status(StatusCode.ERROR, pf.message))
+                raise
+            except TransientFailure as tf:
+                outcome = "transient_failure"
+                span.record_exception(tf)
+                span.set_status(Status(StatusCode.ERROR, str(tf)))
+                raise
+            finally:
+                if outcome in ("completed", "permanent_failure", "transient_failure"):
+                    elapsed_ms = (time.perf_counter() - start_time) * 1000.0
+                    span.set_attribute("job.status", outcome)
+                    job_duration_ms.record(elapsed_ms, {"status": outcome})
 
-    def _execute_job(self, document_id: str, session_id: str) -> None:
+    def _execute_job(self, document_id: str, session_id: str, span) -> str:
         logger.info(
             f"[Handler] Beginning job orchestration", 
             extra={"document_id": document_id, "session_id": session_id}
@@ -54,7 +73,8 @@ class JobHandler:
                         f"[Handler] Job is already completed. Skipping.", 
                         extra={"document_id": document_id}
                     )
-                    return
+                    span.set_attribute("job.status", "skipped")
+                    return "skipped"
                 
                 JobRepository.update_job_status(
                     db, 
@@ -86,16 +106,20 @@ class JobHandler:
                 f"[Handler] Successfully completed job", 
                 extra={"document_id": document_id}
             )
+            return "completed"
 
         except PermanentFailure as pf:
             log_exception(
                 f"[Handler] Permanent failure encountered: {pf.message}",
                 extra={"document_id": document_id, "error_code": pf.error_code}
             )
+            span.record_exception(pf)
+            span.set_status(Status(StatusCode.ERROR, pf.message))
             with get_db() as db:
                 JobRepository.mark_job_failed(db, document_id, pf.error_code, pf.message)
                 db.commit()
             # Do not re-throw, handle successfully at application layer (delete from SQS)
+            return "permanent_failure"
             
         except Exception as e:
             log_exception(

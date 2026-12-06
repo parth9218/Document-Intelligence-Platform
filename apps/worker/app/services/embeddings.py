@@ -5,6 +5,7 @@ import time
 from botocore.exceptions import ClientError
 
 from app.config.settings import settings
+from app.telemetry.metrics import bedrock_throttle_retries_total
 from app.utils.logger import logger, log_exception
 from app.clients.bedrock_client import BedrockClient
 
@@ -52,6 +53,7 @@ class BedrockEmbeddingProvider(EmbeddingProvider):
                             f"[Embeddings] Transient error {error_code} hit max retries ({max_attempts}). Raising."
                         )
                         raise
+                    bedrock_throttle_retries_total.add(1, {"error_code": error_code})
                     logger.warning(
                         f"[Embeddings] Transient error {error_code} on attempt {attempt}/{max_attempts}. "
                         f"Retrying in {delay} seconds..."

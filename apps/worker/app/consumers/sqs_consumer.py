@@ -3,6 +3,7 @@ from typing import Callable
 from app.clients.sqs_client import SqsClient
 from app.handlers.job_handler import JobHandler
 from app.errors import PermanentFailure, TransientFailure
+from app.telemetry.metrics import sqs_messages_processed_total
 from app.utils.logger import logger, log_exception
 
 class SqsConsumer:
@@ -20,6 +21,7 @@ class SqsConsumer:
             if not records:
                 logger.warning("Received SQS message with empty Records. Deleting message.")
                 self.client.delete_message(queue_url, receipt_handle)
+                sqs_messages_processed_total.add(1, {"outcome": "permanent_failure"})
                 return
 
             s3_record = records[0].get("s3", {})
@@ -29,6 +31,7 @@ class SqsConsumer:
             if not bucket_name or not object_key:
                 logger.warning("SQS message S3 record is missing bucket or key parameters. Deleting message.")
                 self.client.delete_message(queue_url, receipt_handle)
+                sqs_messages_processed_total.add(1, {"outcome": "permanent_failure"})
                 return
 
             # Expected key format: sessions/{sessionId}/documents/{documentId}/original
@@ -38,6 +41,7 @@ class SqsConsumer:
                     f"S3 object key does not match standard naming convention: {object_key}. Deleting message."
                 )
                 self.client.delete_message(queue_url, receipt_handle)
+                sqs_messages_processed_total.add(1, {"outcome": "permanent_failure"})
                 return
 
             session_id = parts[1]
@@ -50,14 +54,20 @@ class SqsConsumer:
 
             # Delegate to handler
             try:
-                self.handler.process_job(document_id, session_id)
-                # Success -> Delete from SQS
+                outcome = self.handler.process_job(document_id, session_id)
+                # Success (or handler-managed PermanentFailure) -> Delete from SQS
                 self.client.delete_message(queue_url, receipt_handle)
+                if outcome == "permanent_failure":
+                    sqs_messages_processed_total.add(1, {"outcome": "permanent_failure"})
+                else:
+                    sqs_messages_processed_total.add(1, {"outcome": "success"})
             except PermanentFailure as pf:
                 # Permanent failure is handled by marking in DB and deleting from SQS (already logged)
                 self.client.delete_message(queue_url, receipt_handle)
+                sqs_messages_processed_total.add(1, {"outcome": "permanent_failure"})
             except TransientFailure:
                 # Let SQS visibility timeout expire to retry automatically
+                sqs_messages_processed_total.add(1, {"outcome": "transient_failure"})
                 logger.warning(
                     f"[Consumer] Transient failure encountered. Letting visibility timeout handle retry.",
                     extra={"document_id": document_id}
@@ -66,6 +76,7 @@ class SqsConsumer:
         except json.JSONDecodeError as je:
             log_exception(f"[Consumer] SQS Message body is not valid JSON: {je}. Deleting message.")
             self.client.delete_message(queue_url, receipt_handle)
+            sqs_messages_processed_total.add(1, {"outcome": "permanent_failure"})
         except Exception as e:
             log_exception(f"[Consumer] Unhandled exception processing message: {e}")
 
