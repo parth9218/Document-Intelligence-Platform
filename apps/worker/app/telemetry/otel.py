@@ -1,5 +1,4 @@
 import logging
-import os
 import sys
 from typing import Any, Optional
 
@@ -47,30 +46,39 @@ def init_telemetry() -> bool:
     if _initialized:
         return True
 
-    if os.getenv("OTEL_SDK_DISABLED", "false").lower() == "true":
+    if settings.OTEL_SDK_DISABLED:
         return False
 
-    service_name = os.getenv("OTEL_SERVICE_NAME") or "docintel-worker"
     resource = Resource.create(
         {
-            "service.name": service_name,
+            "service.name": settings.OTEL_SERVICE_NAME,
             "deployment.environment": settings.PYTHON_ENV,
         }
     )
 
+    exporter_kwargs = (
+        {"endpoint": settings.OTEL_EXPORTER_OTLP_ENDPOINT}
+        if settings.OTEL_EXPORTER_OTLP_ENDPOINT
+        else {}
+    )
+
     # Traces
     _tracer_provider = TracerProvider(resource=resource)
-    _tracer_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    _tracer_provider.add_span_processor(
+        BatchSpanProcessor(OTLPSpanExporter(**exporter_kwargs))
+    )
     trace.set_tracer_provider(_tracer_provider)
 
     # Metrics
-    metric_reader = PeriodicExportingMetricReader(OTLPMetricExporter())
+    metric_reader = PeriodicExportingMetricReader(OTLPMetricExporter(**exporter_kwargs))
     _meter_provider = MeterProvider(resource=resource, metric_readers=[metric_reader])
     metrics.set_meter_provider(_meter_provider)
 
     # Logs (OTLP)
     _logger_provider = LoggerProvider(resource=resource)
-    _logger_provider.add_log_record_processor(BatchLogRecordProcessor(OTLPLogExporter()))
+    _logger_provider.add_log_record_processor(
+        BatchLogRecordProcessor(OTLPLogExporter(**exporter_kwargs))
+    )
     set_logger_provider(_logger_provider)
 
     # Auto-instrumentation (LoggingInstrumentor attaches the OTel LoggingHandler to root logger)

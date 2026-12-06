@@ -69,4 +69,11 @@ class Settings:
 
     DEBUG_LOG: bool = os.getenv("DEBUG_LOG", "false").lower() == "true"
 
+    # OpenTelemetry Configuration
+    OTEL_SDK_DISABLED: bool = os.getenv("OTEL_SDK_DISABLED", "false").lower() == "true"
+    OTEL_SERVICE_NAME: str = os.getenv("OTEL_SERVICE_NAME") or "docintel-worker"
+    OTEL_EXPORTER_OTLP_ENDPOINT: str = os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+    OTEL_EXPORTER_OTLP_PROTOCOL: str = os.getenv("OTEL_EXPORTER_OTLP_PROTOCOL") or "grpc"
+    OTEL_RESOURCE_ATTRIBUTES: str = os.getenv("OTEL_RESOURCE_ATTRIBUTES", "")
+
 settings = Settings()
