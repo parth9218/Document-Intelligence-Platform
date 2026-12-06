@@ -5,6 +5,7 @@ import { config } from '../config';
 import { isSupportedMimeType } from '../config/file-types';
 import { NotFoundError, ConflictError, RateLimitError, ValidationError } from '../errors/app-error';
 import { logger } from '../utils/logger';
+import { uploadBatchRequestsTotal } from '../telemetry/metrics';
 import { PoolClient } from 'pg';
 
 export interface DocumentInitInput {
@@ -106,6 +107,7 @@ class DocumentService {
 
       if (activeJobsCount + validFilesInfo.length > config.limits.concurrencyMaxJobs) {
         logger.warn('Concurrency limit exceeded on batch initialization', { sessionId, activeJobsCount, requestCount: validFilesInfo.length });
+        uploadBatchRequestsTotal.add(1, { outcome: 'concurrency_exceeded' });
         throw new RateLimitError(
           `Active uploads/processing jobs limit exceeded (max ${config.limits.concurrencyMaxJobs}).`,
           'concurrency_limit_exceeded'
@@ -130,6 +132,7 @@ class DocumentService {
 
       if (existingBytes + batchBytes > config.limits.storageQuotaMaxBytes) {
         logger.warn('Storage quota exceeded on batch initialization', { sessionId, existingBytes, batchBytes });
+        uploadBatchRequestsTotal.add(1, { outcome: 'quota_exceeded' });
         throw new ValidationError(
           `Cumulative storage limit of 50 MB exceeded for this session.`,
           'storage_quota_exceeded'
@@ -205,6 +208,7 @@ class DocumentService {
       }
     }
 
+    uploadBatchRequestsTotal.add(1, { outcome: 'accepted' });
     return results;
   }
 

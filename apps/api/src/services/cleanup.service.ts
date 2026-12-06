@@ -1,6 +1,7 @@
 import { prisma } from '../db';
 import { config } from '../config';
 import { logger } from '../utils/logger';
+import { uploadOrphansCleanedTotal } from '../telemetry/metrics';
 
 class CleanupService {
   /**
@@ -33,6 +34,7 @@ class CleanupService {
             data: { status: 'expired' },
           }),
         ]);
+        uploadOrphansCleanedTotal.add(docIds.length, { reason: 'expired' });
         logger.info(`[Cleanup] Marked ${docIds.length} expired (never uploaded) documents`);
       }
     } catch (err) {
@@ -67,6 +69,7 @@ class CleanupService {
             },
           }),
         ]);
+        uploadOrphansCleanedTotal.add(docIds.length, { reason: 'sqs_delivery_failure' });
         logger.info(`[Cleanup] Marked ${docIds.length} stuck uploaded documents as failed`);
       }
     } catch (err) {

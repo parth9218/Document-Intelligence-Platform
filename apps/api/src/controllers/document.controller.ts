@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { documentService } from '../services/document.service';
 import { logger } from '../utils/logger';
 import { UnauthorizedError } from '../errors/app-error';
+import { sseActiveConnections } from '../telemetry/metrics';
 
 class DocumentController {
   /**
@@ -103,11 +104,18 @@ class DocumentController {
         'Connection': 'keep-alive',
       });
 
+      sseActiveConnections.add(1, { stream_type: 'progress' });
+      let streamClosed = false;
+
       // Push initial snapshot data frame immediately on connect
       res.write(`event: snapshot\ndata: ${JSON.stringify(snapshot)}\n\n`);
 
-      // Hook cleanup to closed connection event
+      // Hook cleanup to closed connection event (guarded against double-decrement)
       req.on('close', async () => {
+        if (!streamClosed) {
+          streamClosed = true;
+          sseActiveConnections.add(-1, { stream_type: 'progress' });
+        }
         logger.info('SSE Client disconnected, executing stream cleanup', { sessionId });
         await cleanup();
       });

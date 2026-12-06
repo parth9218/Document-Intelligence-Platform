@@ -3,6 +3,10 @@ import { config } from '../config';
 import { logger } from '../utils/logger';
 import { InternalServerError, UnsupportedLlmProviderError } from '../errors/app-error';
 import { SearchResultChunk } from './search.service';
+import {
+  citationsStrippedHallucinatedTotal,
+  citationsVerifiedTotal,
+} from '../telemetry/metrics';
 
 // ---------------------------------------------------------------------------
 // Shared Types
@@ -24,6 +28,7 @@ export interface CitationMeta {
 // ---------------------------------------------------------------------------
 
 export interface ILlmProvider {
+  readonly providerName: 'bedrock' | 'local';
   streamCompletion(
     systemPrompt: string,
     userMessage: string,
@@ -119,6 +124,7 @@ export class CitationValidator {
     while ((match = this.CITATION_REGEX.exec(text)) !== null) {
       const idx = parseInt(match[1], 10);
       if (idx >= 1 && idx <= this.numChunks) {
+        citationsVerifiedTotal.add(1);
         if (!this.emittedIndices.has(idx)) {
           this.emittedIndices.add(idx);
           newCitations.push({
@@ -128,6 +134,7 @@ export class CitationValidator {
           });
         }
       } else {
+        citationsStrippedHallucinatedTotal.add(1);
         invalidIndices.push(idx);
         logger.warn(`[CitationValidator] Hallucinated citation [${idx}] detected and stripped (numChunks=${this.numChunks})`);
       }
@@ -148,6 +155,7 @@ export class CitationValidator {
 // ---------------------------------------------------------------------------
 
 export class BedrockLlmProvider implements ILlmProvider {
+  public readonly providerName = 'bedrock' as const;
   private client: BedrockRuntimeClient;
 
   constructor() {
@@ -284,6 +292,7 @@ const OLLAMA_FALLBACK_RESPONSE =
   'Based on the provided documents, [1] this is a test response from the local LLM fallback.';
 
 export class LocalLlmProvider implements ILlmProvider {
+  public readonly providerName = 'local' as const;
   async *streamCompletion(
     systemPrompt: string,
     userMessage: string,
