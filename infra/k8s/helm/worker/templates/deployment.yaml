@@ -20,6 +20,11 @@ spec:
       environment: {{ .Values.environment }}
   template:
     metadata:
+      annotations:
+        # Disable ADOT webhook auto-injection so apps/worker's native OTel SDK owns traces, metrics, and logs
+        cloudwatch.aws.amazon.com/auto-annotate: "false"
+        cloudwatch.aws.amazon.com/auto-annotate-python: "false"
+        instrumentation.opentelemetry.io/inject-python: "false"
       labels:
         app: {{ .Values.appName }}
         environment: {{ .Values.environment }}
