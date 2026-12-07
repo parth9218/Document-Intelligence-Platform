@@ -63,7 +63,20 @@ module "eks" {
         }
       })
     }
-    amazon-cloudwatch-observability = {}
+    amazon-cloudwatch-observability = {
+      configuration_values = jsonencode({
+        containerLogs = {
+          enabled = true
+          fluentBit = {
+            config = {
+              extraFiles = {
+                "application-log.conf" = "# Disabled in favor of OTLP logs"
+              }
+            }
+          }
+        }
+      })
+    }
   }
 
   # Add admin user ARNs to cluster access entries for AWS Console access

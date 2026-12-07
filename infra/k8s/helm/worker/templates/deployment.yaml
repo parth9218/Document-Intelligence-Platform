@@ -60,7 +60,7 @@ spec:
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
               value: "grpc"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: "deployment.environment={{ .Values.environment }}"
+              value: "deployment.environment={{ .Values.environment }},aws.log.group.names=/aws/cwagent/{{ .Values.projectName }}-{{ .Values.environment }}-eks-cluster/otlp"
             {{- range $key, $value := .Values.env }}
             - name: {{ $key }}
               value: {{ $value | quote }}
