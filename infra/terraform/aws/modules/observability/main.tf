@@ -8,10 +8,12 @@ locals {
   api_service    = "${var.project_name}-api"
   worker_service = "${var.project_name}-worker"
   env_label      = var.environment
+  api_labels     = "\"@resource.service.name\"=\"${local.api_service}\", \"@resource.deployment.environment\"=\"${local.env_label}\""
+  worker_labels  = "\"@resource.service.name\"=\"${local.worker_service}\", \"@resource.deployment.environment\"=\"${local.env_label}\""
 }
 
 # =============================================================================
-# Enable X-Ray Trace Segment Destination = CloudWatchLogs (required for OTLP)
+# Enable CloudWatch Logs Trace Segment Destination (required for OTLP traces)
 # =============================================================================
 data "aws_iam_policy_document" "xray_spans_log_access" {
   statement {
@@ -80,19 +82,19 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "sum(rate(http_server_request_duration_seconds_count{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m]))"
+              query     = "sum(histogram_count(rate({\"http.server.request.duration\", ${local.api_labels}}[5m])))"
               id        = "total_rps"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(rate(http_server_request_duration_seconds_count{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\",http_response_status_code=~\"4..\"}[5m]))"
+              query     = "sum(histogram_count(rate({\"http.server.request.duration\", ${local.api_labels}, \"http.response.status_code\"=~\"4..\"}[5m])))"
               id        = "errors_4xx"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(rate(http_server_request_duration_seconds_count{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\",http_response_status_code=~\"5..\"}[5m]))"
+              query     = "sum(histogram_count(rate({\"http.server.request.duration\", ${local.api_labels}, \"http.response.status_code\"=~\"5..\"}[5m])))"
               id        = "errors_5xx"
               region    = local.region
               accountId = local.account_id
@@ -113,19 +115,19 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "histogram_quantile(0.50, sum(rate(http_server_request_duration_seconds_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.50, sum(rate({\"http.server.request.duration\", ${local.api_labels}}[5m])))"
               id        = "http_p50"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "histogram_quantile(0.95, sum(rate(http_server_request_duration_seconds_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.95, sum(rate({\"http.server.request.duration\", ${local.api_labels}}[5m])))"
               id        = "http_p95"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "histogram_quantile(0.99, sum(rate(http_server_request_duration_seconds_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.99, sum(rate({\"http.server.request.duration\", ${local.api_labels}}[5m])))"
               id        = "http_p99"
               region    = local.region
               accountId = local.account_id
@@ -146,19 +148,19 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "sum(rag_sse_active_connections{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}) by (stream_type)"
+              query     = "sum({\"rag.sse.active_connections\", ${local.api_labels}}) by (stream_type)"
               id        = "sse_active"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(increase(rag_upload_batch_requests_total{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (outcome)"
+              query     = "sum(increase({\"rag.upload.batch_requests_total\", ${local.api_labels}}[5m])) by (outcome)"
               id        = "upload_batches"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(increase(rag_upload_orphans_cleaned_total{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (reason)"
+              query     = "sum(increase({\"rag.upload.orphans_cleaned_total\", ${local.api_labels}}[5m])) by (reason)"
               id        = "orphans_cleaned"
               region    = local.region
               accountId = local.account_id
@@ -193,25 +195,25 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "histogram_quantile(0.50, sum(rate(rag_llm_ttft_ms_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.50, sum(rate({\"rag.llm.ttft_ms\", ${local.api_labels}}[5m])))"
               id        = "ttft_p50"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "histogram_quantile(0.95, sum(rate(rag_llm_ttft_ms_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.95, sum(rate({\"rag.llm.ttft_ms\", ${local.api_labels}}[5m])))"
               id        = "ttft_p95"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "histogram_quantile(0.99, sum(rate(rag_llm_ttft_ms_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.99, sum(rate({\"rag.llm.ttft_ms\", ${local.api_labels}}[5m])))"
               id        = "ttft_p99"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "histogram_quantile(0.95, sum(rate(rag_llm_stream_duration_ms_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.95, sum(rate({\"rag.llm.stream_duration_ms\", ${local.api_labels}}[5m])))"
               id        = "stream_p95"
               region    = local.region
               accountId = local.account_id
@@ -232,19 +234,19 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "sum(increase(rag_citations_verified_total{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m]))"
+              query     = "sum(increase({\"rag.citations.verified_total\", ${local.api_labels}}[5m]))"
               id        = "citations_verified"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(increase(rag_citations_stripped_hallucinated_total{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m]))"
+              query     = "sum(increase({\"rag.citations.stripped_hallucinated_total\", ${local.api_labels}}[5m]))"
               id        = "citations_stripped"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "100 * sum(increase(rag_citations_stripped_hallucinated_total{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) / clamp_min(sum(increase(rag_citations_verified_total{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) + sum(increase(rag_citations_stripped_hallucinated_total{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])), 1)"
+              query     = "100 * sum(increase({\"rag.citations.stripped_hallucinated_total\", ${local.api_labels}}[5m])) / clamp_min(sum(increase({\"rag.citations.verified_total\", ${local.api_labels}}[5m])) + sum(increase({\"rag.citations.stripped_hallucinated_total\", ${local.api_labels}}[5m])), 1)"
               id        = "hallucination_rate_pct"
               region    = local.region
               accountId = local.account_id
@@ -265,25 +267,25 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "histogram_quantile(0.50, sum(rate(rag_query_vector_search_duration_ms_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.50, sum(rate({\"rag.query.vector_search.duration_ms\", ${local.api_labels}}[5m])))"
               id        = "vs_p50"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "histogram_quantile(0.95, sum(rate(rag_query_vector_search_duration_ms_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.95, sum(rate({\"rag.query.vector_search.duration_ms\", ${local.api_labels}}[5m])))"
               id        = "vs_p95"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "histogram_quantile(0.95, sum(rate(rag_query_embedding_duration_ms_bucket{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.95, sum(rate({\"rag.query.embedding.duration_ms\", ${local.api_labels}}[5m])))"
               id        = "embed_p95"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(rate(rag_query_vector_search_chunks_returned_sum{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])) / clamp_min(sum(rate(rag_query_vector_search_chunks_returned_count{service_name=\"${local.api_service}\",deployment_environment=\"${local.env_label}\"}[5m])), 1)"
+              query     = "histogram_avg(sum(rate({\"rag.query.vector_search.chunks_returned\", ${local.api_labels}}[5m])))"
               id        = "chunks_avg"
               region    = local.region
               accountId = local.account_id
@@ -318,13 +320,13 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "sum(rate(rag_worker_stage_duration_ms_sum{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (stage) / clamp_min(sum(rate(rag_worker_stage_duration_ms_count{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (stage), 1)"
+              query     = "histogram_avg(sum(rate({\"rag.worker.stage.duration_ms\", ${local.worker_labels}}[5m])) by (stage))"
               id        = "worker_stage_avg"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "histogram_quantile(0.95, sum(rate(rag_worker_job_duration_ms_bucket{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (le))"
+              query     = "histogram_quantile(0.95, sum(rate({\"rag.worker.job.duration_ms\", ${local.worker_labels}}[5m])))"
               id        = "worker_job_p95"
               region    = local.region
               accountId = local.account_id
@@ -345,13 +347,13 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "sum(increase(rag_worker_sqs_messages_processed_total{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m])) by (outcome)"
+              query     = "sum(increase({\"rag.worker.sqs.messages_processed_total\", ${local.worker_labels}}[5m])) by (outcome)"
               id        = "sqs_processed"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(increase(rag_worker_checkpoint_resumes_total{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m]))"
+              query     = "sum(increase({\"rag.worker.checkpoint_resumes_total\", ${local.worker_labels}}[5m]))"
               id        = "checkpoint_resumes"
               region    = local.region
               accountId = local.account_id
@@ -372,19 +374,19 @@ resource "aws_cloudwatch_dashboard" "observability" {
           region  = local.region
           queries = [
             {
-              query     = "sum(increase(rag_worker_bedrock_throttle_retries_total{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m]))"
+              query     = "sum(increase({\"rag.worker.bedrock.throttle_retries_total\", ${local.worker_labels}}[5m]))"
               id        = "bedrock_throttles"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(rate(rag_worker_document_pages_total_sum{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m])) / clamp_min(sum(rate(rag_worker_document_pages_total_count{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m])), 1)"
+              query     = "histogram_avg(sum(rate({\"rag.worker.document.pages_total\", ${local.worker_labels}}[5m])))"
               id        = "doc_pages_avg"
               region    = local.region
               accountId = local.account_id
             },
             {
-              query     = "sum(rate(rag_worker_document_chunks_total_sum{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m])) / clamp_min(sum(rate(rag_worker_document_chunks_total_count{service_name=\"${local.worker_service}\",deployment_environment=\"${local.env_label}\"}[5m])), 1)"
+              query     = "histogram_avg(sum(rate({\"rag.worker.document.chunks_total\", ${local.worker_labels}}[5m])))"
               id        = "doc_chunks_avg"
               region    = local.region
               accountId = local.account_id
